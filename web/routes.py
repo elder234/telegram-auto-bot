@@ -373,7 +373,7 @@ async def switch_anime_mode(request: Request, user: dict = Depends(api_login_req
     <div class="flex space-x-2">
         <button 
             id="toggle-anime-tagstrip"
-            class="btn btn-sm{{ ' bg-accent text-white' if is_tagstrip else ' btn-warning' }}"
+            class="btn btn-sm{' bg-accent text-white' if is_tagstrip else ' btn-warning'}"
             hx-post="/api/switch-anime-mode"
             hx-trigger="click"
             hx-target="closest .card-content"
@@ -384,7 +384,7 @@ async def switch_anime_mode(request: Request, user: dict = Depends(api_login_req
         </button>
         <button 
             id="toggle-anime-full"
-            class="btn btn-sm{{ ' bg-accent text-white' if not is_tagstrip else ' btn-warning' }}"
+            class="btn btn-sm{' bg-accent text-white' if not is_tagstrip else ' btn-warning'}"
             hx-post="/api/switch-anime-mode"
             hx-trigger="click"
             hx-target="closest .card-content"
@@ -398,7 +398,7 @@ async def switch_anime_mode(request: Request, user: dict = Depends(api_login_req
     
     # Toast notification
     toast_html = f'''
-    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);>
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
         <p class="text-sm text-info">{'Anime mode switched to tagstrip' if is_tagstrip else 'Anime mode switched to full'}</p>
     </div>'''
     
@@ -416,7 +416,7 @@ async def update_template(request: Request, user: dict = Depends(api_login_requi
     # This would need to update the config module's template variables
     # For now, return success toast
     toast_html = f'''
-    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);>
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
         <p class="text-sm text-success">{template_type.title()} template update received</p>
     </div>'''
     
@@ -436,7 +436,7 @@ async def update_encode_config(request: Request, user: dict = Depends(api_login_
     # In real implementation, would update .env or config module
     # For now, return success toast
     toast_html = f'''
-    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);>
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
         <p class="text-sm text-success">Encode config updated: {quality}/{codec}/{preset}/CRF-{crf}</p>
     </div>'''
     
