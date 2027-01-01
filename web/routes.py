@@ -4,7 +4,7 @@ Telegram Bot Web Dashboard Routes
 FastAPI routes for the interactive control dashboard served on port 7860.
 Uses Jinja2 + HTMX + TailwindCSS/DaisyUI via CDN (no build required).
 Authentication via DASHBOARD_PASSWORD environment variable.
-Server-Sent Events at /events for live log/progress updates.
+Server-Send Events at /events for live log/progress updates.
 """
 
 import asyncio
@@ -266,20 +266,96 @@ async def events(request: Request):
 )
 
 
-# ── API Routes for Controls ───────────────────────────────────────────────────
+# ── API Routes for Controls - UPDATED to return HTML partials ─────────────────
 
 @app.post("/api/toggle-encoder", include_in_schema=False)
 async def toggle_encoder(request: Request, user: dict = Depends(api_login_required)):
-    """Toggle encoder mode on/off."""
-    # In real implementation, would update config and restart bot mode
-    return {"status": "ok", "message": "Encoder toggle received"}
+    """Toggle encoder mode on/off - returns HTML partial for HTMX swap."""
+    # Toggle the mode
+    current_mode = os.getenv("ENCODER_MODE", "fast_rename")
+    new_mode = "encode" if current_mode == "fast_rename" else "fast_rename"
+    
+    # Update the environment variable
+    os.environ["ENCODER_MODE"] = new_mode
+    
+    # Determine button states
+    is_enabled = new_mode == "encode"
+    
+    # Build the encoder toggle HTML partial
+    encoder_html = f'''
+    <div class="flex space-x-2">
+        <button 
+            id="toggle-encoder-off"
+            class="btn btn-sm btn-ghost encoder-btn"
+            hx-post="/api/toggle-encoder"
+            hx-trigger="click"
+            hx-target="closest .card-content"
+            hx-swap="after end"
+            data-state="off"
+            data-toggle="encoder"
+        >
+            <span class="btn-text off">Off</span>
+            <span class="btn-text on hidden">On</span>
+        </button>
+        <button 
+            id="toggle-encoder-on"
+            class="btn btn-sm btn-ghost encoder-btn"
+            hx-post="/api/toggle-encoder"
+            hx-trigger="click"
+            hx-target="closest .card-content"
+            hx-swap="after end"
+            data-state="on"
+            data-toggle="encoder"
+        >
+            <span class="btn-text off hidden">Off</span>
+            <span class="btn-text on">On</span>
+        </button>
+    </div>
+    <p class="text-xs text-center mt-1" id="encoder-status">{'Enabled' if is_enabled else 'Disabled'}</p>'''
+    
+    # Build toast notification
+    toast_html = f'''
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
+        <p class="text-sm text-success">{'Encoder mode switched to ENCODE' if is_enabled else 'Encoder mode switched to fast_rename'}</p>
+    </div>'''
+    
+    return HTMLResponse(content=encoder_html + toast_html)
 
 
 @app.post("/api/toggle-user-session", include_in_schema=False)
 async def toggle_user_session(request: Request, user: dict = Depends(api_login_required)):
-    """Toggle user session on/off."""
-    # Real implementation would handle session activation
-    return {"status": "ok", "message": "User session toggle received"}
+    """Toggle user session on/off - returns HTML partial."""
+    # In a real implementation, would handle session activation/deactivation
+    # For now, return updated button states
+    is_active = USER_SESSION_STRING is not None
+    
+    user_html = f'''
+    <div>
+        <label class="text-sm text-muted block mb-1">User Session</label>
+        <div class="flex space-x-2">
+            <button 
+                id="toggle-user-off"
+                class="btn btn-sm btn-ghost"
+                hx-post="/api/toggle-user-session"
+                hx-trigger="click"
+                hx-target="closest .card-content"
+                hx-swap="after end"
+                data-toggle="user-session"
+            >
+                <span class="btn-text off">Off</span>
+                <span class="btn-text on hidden">On</span>
+            </button>
+        </div>
+        <p class="text-xs text-center mt-1" id="user-session-dash-status">{'Active' if is_active else 'Disabled'}</p>
+    </div>'''
+    
+    # Toast notification
+    toast_html = f'''
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
+        <p class="text-sm text-info">{'User session activated' if is_active else 'User session deactivated'}</p>
+    </div>'''
+    
+    return HTMLResponse(content=user_html + toast_html)
 
 
 @app.post("/api/switch-anime-mode", include_in_schema=False)
@@ -287,8 +363,46 @@ async def switch_anime_mode(request: Request, user: dict = Depends(api_login_req
     """Switch anime mode (tagstrip / full)."""
     form = await request.form()
     mode = form.get("mode", "tagstrip")
+    
     # Update anime mode setting
-    return {"status": "ok", "message": f"Anime mode set to: {mode}"}
+    # Note: In a full implementation, this would persist the setting
+    # For now, just return updated button states
+    is_tagstrip = mode == "tagstrip"
+    
+    anime_html = f'''
+    <div class="flex space-x-2">
+        <button 
+            id="toggle-anime-tagstrip"
+            class="btn btn-sm{{ ' bg-accent text-white' if is_tagstrip else ' btn-warning' }}"
+            hx-post="/api/switch-anime-mode"
+            hx-trigger="click"
+            hx-target="closest .card-content"
+            hx-swap="after end"
+            data-mode="tagstrip"
+        >
+            Tagstrip
+        </button>
+        <button 
+            id="toggle-anime-full"
+            class="btn btn-sm{{ ' bg-accent text-white' if not is_tagstrip else ' btn-warning' }}"
+            hx-post="/api/switch-anime-mode"
+            hx-trigger="click"
+            hx-target="closest .card-content"
+            hx-swap="after end"
+            data-mode="full"
+        >
+            Full
+        </button>
+    </div>
+    <p class="text-xs text-center mt-1" id="anime-mode-status">{'Tagstrip' if is_tagstrip else 'Full'}</p>'''
+    
+    # Toast notification
+    toast_html = f'''
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);>
+        <p class="text-sm text-info">{'Anime mode switched to tagstrip' if is_tagstrip else 'Anime mode switched to full'}</p>
+    </div>'''
+    
+    return HTMLResponse(content=anime_html + toast_html)
 
 
 @app.post("/api/update-template", include_in_schema=False)
@@ -300,7 +414,13 @@ async def update_template(request: Request, user: dict = Depends(api_login_requi
     
     # Update the appropriate template in config
     # This would need to update the config module's template variables
-    return {"status": "ok", "message": f"{template_type} template update received"}
+    # For now, return success toast
+    toast_html = f'''
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);>
+        <p class="text-sm text-success">{template_type.title()} template update received</p>
+    </div>'''
+    
+    return HTMLResponse(content=toast_html)
 
 
 @app.post("/api/update-encode-config", include_in_schema=False)
@@ -314,7 +434,13 @@ async def update_encode_config(request: Request, user: dict = Depends(api_login_
     
     # Update config values
     # In real implementation, would update .env or config module
-    return {"status": "ok", "message": f"Encode config updated: {quality}/{codec}/{preset}/CRF-{crf}"}
+    # For now, return success toast
+    toast_html = f'''
+    <div class="fixed top-10 right-4 z-50 p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);>
+        <p class="text-sm text-success">Encode config updated: {quality}/{codec}/{preset}/CRF-{crf}</p>
+    </div>'''
+    
+    return HTMLResponse(content=toast_html)
 
 
 # ── Export ────────────────────────────────────────────────────────────────────

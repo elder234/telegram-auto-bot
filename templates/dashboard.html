@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Telegram Bot Dashboard</title>
     
-    <!-- TailwindCSS via CDN -->
+    <!-- TailwindCSS via CDN with dark mode support -->
     <script src="https://cdn.tailwindcss.com"></script>
     
     <!-- HTMX via CDN -->
@@ -42,64 +42,62 @@
             min-height: 100vh;
         }
         
-        .bg-main {
-            background-color: var(--bg);
+        /* Card styles */
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
         }
         
-        .bg-card {
-            background-color: var(--bg-secondary);
+        .card-square {
+            min-height: 120px;
         }
         
-        .border-custom {
-            border-color: var(--border);
+        .card-header {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            border-radius: 12px 12px 0 0;
         }
         
-        .text-custom {
-            color: var(--fg);
+        .card-title {
+            font-weight: 600;
+            font-size: 0.875rem;
         }
         
-        .text-muted {
-            color: var(--muted);
+        .card-content {
+            padding: 1rem;
         }
         
-        .text-accent {
-            color: var(--accent);
+        /* Status dot */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-right: 0.5rem;
         }
         
-        .text-warning {
-            color: var(--warning);
+        .status-dot-active {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
         }
         
-        .text-success {
-            color: var(--success);
+        .status-dot-inactive {
+            background: var(--muted);
         }
         
-        .text-info {
-            color: var(--info);
-        }
-        
-        .bg-accent {
-            background-color: var(--accent);
-        }
-        
-        .bg-warning {
-            background-color: var(--warning);
-        }
-        
-        .bg-success {
-            background-color: var(--success);
-        }
-        
-        .bg-info {
-            background-color: var(--info);
-        }
-        
+        /* Buttons */
         .btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 6px;
             transition: all 0.2s ease;
+            border: 1px solid transparent;
         }
         
         .btn:hover {
-            transform: translateY(-1px);
+            transform: translateY(0);
         }
         
         .btn:focus-visible {
@@ -107,26 +105,61 @@
             outline-offset: 2px;
         }
         
-        .input-field {
-            background-color: var(--bg-secondary);
-            border: 1px solid var(--border);
-            color: var(--fg);
-            transition: border-color 0.2s, box-shadow 0.2s;
+        .btn-ghost {
+            background: transparent;
+            color: var(--muted);
+            padding: 0.25rem 0.5rem;
         }
         
-        .input-field:focus {
-            outline: none;
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        .btn-ghost:hover {
+            background: var(--bg-secondary);
         }
         
+        .btn-text {
+            display: inline-block;
+            padding: 0 4px;
+        }
+        
+        .btn-text.hidden {
+            display: none !important;
+        }
+        
+        .btn-accent {
+            background: var(--accent);
+            color: #000;
+        }
+        
+        .btn-accent:hover {
+            background: var(--accent-hover);
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: #000;
+        }
+        
+        .btn-warning:hover {
+            background: #ff8080;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: #000;
+        }
+        
+        .btn-success:hover {
+            background: #3ae265;
+        }
+        
+        /* Select field */
         .select-field {
             background-color: var(--bg-secondary);
             border: 1px solid var(--border);
             color: var(--fg);
-            padding: 8px 12px;
-            font-size: 14px;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+            border-radius: 6px;
+            min-height: 36px;
         }
         
         .select-field:focus {
@@ -135,43 +168,45 @@
             box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
         }
         
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+        /* Input field */
+        .input-field {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+            border-radius: 6px;
+            min-height: 36px;
         }
         
-        ::-webkit-scrollbar-track {
-            background: var(--bg-secondary);
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
         }
         
-        ::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 3px;
-        }
-        
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--muted);
-        }
-        
+        /* Progress bar */
         .progress-bar {
-            height: 8px;
-            border-radius: 4px;
+            height: 6px;
+            border-radius: 3px;
             background-color: var(--bg-secondary);
             overflow: hidden;
+            margin-top: 0.25rem;
         }
         
         .progress-fill {
             height: 100%;
-            border-radius: 4px;
+            border-radius: 3px;
             transition: width 0.3s ease;
         }
         
+        /* Badge */
         .badge {
             display: inline-flex;
             align-items: center;
             padding: 4px 8px;
             border-radius: 12px;
-            font-size: 12px;
+            font-size: 0.75rem;
             font-weight: 500;
         }
         
@@ -185,30 +220,7 @@
             color: var(--warning);
         }
         
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        
-        .status-dot-active {
-            background: var(--accent);
-            box-shadow: 0 0 8px var(--accent);
-        }
-        
-        .status-dot-inactive {
-            background: var(--warning);
-        }
-        
-        /* Reduced motion */
-        @media (prefers-reduced-motion: reduce) {
-            .progress-fill {
-                transition: width 0s;
-            }
-        }
-        
-        /* Animations */
+        /* Animation */
         .fade-in {
             animation: fadeIn 0.3s ease forwards;
         }
@@ -218,23 +230,11 @@
             to { opacity: 1; transform: translateY(0); }
         }
         
-        .slide-in {
-            animation: slideIn 0.3s ease forwards;
-        }
-        
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(-10px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-        
-        /* Pulse for active items */
-        .pulse-slow {
-            animation: pulse 2s ease infinite;
-        }
-        
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .progress-fill {
+                transition: width 0s;
+            }
         }
     </style>
 </head>
@@ -262,8 +262,8 @@
         
     </div>
     
-    <!-- SSE Status Indicator -->
-    <div id="sse-status" class="fixed bottom-4 left-4 text-xs text-muted hidden">
+    <!-- ==================== SSE CONNECTION STATUS (HEADER) ==================== -->
+    <div id="sse-status" class="fixed top-4 left-4 text-xs text-muted hidden">
         SSE: disconnected
     </div>
     
@@ -272,7 +272,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             
             <!-- Bot Status Card -->
-            <div class="card span-1">
+            <div class="card card-square span-1">
                 <div class="card-header flex items-center justify-between">
                     <h3 class="card-title">Bot Status</h3>
                     <div class="status-dot status-dot-inactive" id="bot-status-dot"></div>
@@ -285,7 +285,7 @@
             </div>
             
             <!-- User Session Card -->
-            <div class="card span-1">
+            <div class="card card-square span-1">
                 <div class="card-header flex items-center justify-between">
                     <h3 class="card-title">User Session</h3>
                     <div class="status-dot status-dot-inactive" id="user-session-dot"></div>
@@ -304,7 +304,7 @@
             </div>
             
             <!-- Queue Card -->
-            <div class="card span-1">
+            <div class="card card-square span-1">
                 <div class="card-header flex items-center justify-between">
                     <h3 class="card-title">Queue</h3>
                     <span class="badge badge-active" id="queue-badge">Active</span>
@@ -316,7 +316,7 @@
             </div>
             
             <!-- Disk Space Card -->
-            <div class="card span-1">
+            <div class="card card-square span-1">
                 <div class="card-header flex items-center justify-between">
                     <h3 class="card-title">Disk Space</h3>
                     <div class="status-dot status-dot-inactive" id="disk-status-dot"></div>
@@ -340,7 +340,7 @@
     
     <!-- ==================== MODULE TOGGLES ==================== -->
     <section id="module-toggles" class="mb-8 fade-in" style="animation-delay: 0.1s;">
-        <div class="card">
+        <div class="card card-square">
             <div class="card-header">
                 <h3 class="card-title">Module Toggles</h3>
             </div>
@@ -352,25 +352,16 @@
                         <div class="flex space-x-2">
                             <button 
                                 id="toggle-encoder-off"
-                                class="btn btn-sm btn-warning flex-1"
+                                class="btn btn-sm btn-ghost encoder-btn"
                                 hx-post="/api/toggle-encoder"
                                 hx-trigger="click"
                                 hx-target="closest .card-content"
-                                hx-swap="afterend"
+                                hx-swap="after end"
                                 data-state="off"
+                                data-toggle="encoder"
                             >
-                                Off
-                            </button>
-                            <button 
-                                id="toggle-encoder-on"
-                                class="btn btn-sm btn-success flex-1"
-                                hx-post="/api/toggle-encoder"
-                                hx-trigger="click"
-                                hx-target="closest .card-content"
-                                hx-swap="afterend"
-                                data-state="on"
-                            >
-                                On
+                                <span class="btn-text off">Off</span>
+                                <span class="btn-text on hidden">On</span>
                             </button>
                         </div>
                         <p class="text-xs text-center mt-1" id="encoder-status">Disabled</p>
@@ -382,25 +373,15 @@
                         <div class="flex space-x-2">
                             <button 
                                 id="toggle-metadata-off"
-                                class="btn btn-sm btn-warning flex-1"
+                                class="btn btn-sm btn-ghost"
                                 hx-post="/api/toggle-metadata"
                                 hx-trigger="click"
                                 hx-target="closest .card-content"
-                                hx-swap="afterend"
-                                data-state="off"
+                                hx-swap="after end"
+                                data-toggle="metadata"
                             >
-                                Off
-                            </button>
-                            <button 
-                                id="toggle-metadata-on"
-                                class="btn btn-sm btn-success flex-1"
-                                hx-post="/api/toggle-metadata"
-                                hx-trigger="click"
-                                hx-target="closest .card-content"
-                                hx-swap="afterend"
-                                data-state="on"
-                            >
-                                On
+                                <span class="btn-text off">Off</span>
+                                <span class="btn-text on hidden">On</span>
                             </button>
                         </div>
                         <p class="text-xs text-center mt-1" id="metadata-status">Disabled</p>
@@ -412,25 +393,15 @@
                         <div class="flex space-x-2">
                             <button 
                                 id="toggle-user-off"
-                                class="btn btn-sm btn-warning flex-1"
+                                class="btn btn-sm btn-ghost"
                                 hx-post="/api/toggle-user-session"
                                 hx-trigger="click"
                                 hx-target="closest .card-content"
-                                hx-swap="afterend"
-                                data-state="off"
+                                hx-swap="after end"
+                                data-toggle="user-session"
                             >
-                                Off
-                            </button>
-                            <button 
-                                id="toggle-user-on"
-                                class="btn btn-sm btn-success flex-1"
-                                hx-post="/api/toggle-user-session"
-                                hx-trigger="click"
-                                hx-target="closest .card-content"
-                                hx-swap="afterend"
-                                data-state="on"
-                            >
-                                On
+                                <span class="btn-text off">Off</span>
+                                <span class="btn-text on hidden">On</span>
                             </button>
                         </div>
                         <p class="text-xs text-center mt-1" id="user-session-dash-status">Disabled</p>
@@ -446,7 +417,7 @@
                                 hx-post="/api/switch-anime-mode"
                                 hx-trigger="click"
                                 hx-target="closest .card-content"
-                                hx-swap="afterend"
+                                hx-swap="after end"
                                 data-mode="tagstrip"
                             >
                                 Tagstrip
@@ -457,7 +428,7 @@
                                 hx-post="/api/switch-anime-mode"
                                 hx-trigger="click"
                                 hx-target="closest .card-content"
-                                hx-swap="afterend"
+                                hx-swap="after end"
                                 data-mode="full"
                             >
                                 Full
@@ -473,7 +444,7 @@
     
     <!-- ==================== CONFIG PANEL ==================== -->
     <section id="config-panel" class="mb-8 fade-in" style="animation-delay: 0.2s;">
-        <div class="card">
+        <div class="card card-square">
             <div class="card-header">
                 <h3 class="card-title">Configuration Panel</h3>
             </div>
@@ -484,38 +455,36 @@
                     <!-- Movie Template -->
                     <div>
                         <label class="text-sm text-muted block mb-1">Movie Template</label>
-                        <textarea 
+                        <input 
+                            type="text"
                             id="movie-template"
                             name="movie-template"
-                            rows="2"
-                            class="input-field w-full rounded-sm p-3 text-xs text-success min-h-[60px] resize-y"
+                            class="input-field w-full rounded-sm p-2 text-xs text-success min-h-[36px] font-mono resize-y"
                             hx-post="/api/update-template"
-                            hx-trigger="keyupchanged"
+                            hx-trigger="change"
                             hx-target="closest .card-content"
-                            hx-swap="afterend"
+                            hx-swap="after end"
                             data-type="movie"
+                            placeholder="{title}.{year}.{quality}.{encoder}.{ext}"
                         >
-                            {{ MOVIE_TEMPLATE }}
-                        </textarea>
                         <p class="text-xs text-muted mt-1" id="movie-template-desc">Used for movie renaming</p>
                     </div>
                     
                     <!-- Series Template -->
                     <div>
                         <label class="text-sm text-muted block mb-1">Series Template</label>
-                        <textarea 
+                        <input 
+                            type="text"
                             id="series-template"
                             name="series-template"
-                            rows="2"
-                            class="input-field w-full rounded-sm p-3 text-xs text-info min-h-[60px] resize-y"
+                            class="input-field w-full rounded-sm p-2 text-xs text-info font-mono resize-y"
                             hx-post="/api/update-template"
-                            hx-trigger="keyupchanged"
+                            hx-trigger="change"
                             hx-target="closest .card-content"
-                            hx-swap="afterend"
+                            hx-swap="after end"
                             data-type="series"
+                            placeholder="{title}.S{season:02d}E{episode:02d}.{quality}.{encoder}.{ext}"
                         >
-                            {{ SERIES_TEMPLATE }}
-                        </textarea>
                         <p class="text-xs text-muted mt-1" id="series-template-desc">Used for TV series renaming</p>
                     </div>
                     
@@ -527,16 +496,16 @@
                         <label class="text-sm text-muted block mb-1">Target Quality</label>
                         <select 
                             id="encode-quality"
-                            class="select-field"
+                            class="select-field w-full"
                             hx-post="/api/update-encode-config"
                             hx-trigger="change"
                             hx-target="closest .card-content"
-                            hx-swap="afterend"
+                            hx-swap="after end"
                         >
-                            <option value="off" {% if DEFAULT_QUALITY == 'off' %}selected{% endif %}>Off</option>
-                            <option value="480p" {% if DEFAULT_QUALITY == '480p' %}selected{% endif %}>480p</option>
-                            <option value="720p" {% if DEFAULT_QUALITY == '720p' %}selected{% endif %}>720p</option>
-                            <option value="1080p" {% if DEFAULT_QUALITY == '1080p' %}selected{% endif %}>1080p</option>
+                            <option value="off">Off</option>
+                            <option value="480p">480p</option>
+                            <option value="720p" selected>720p</option>
+                            <option value="1080p">1080p</option>
                         </select>
                         <p class="text-xs text-center mt-1" id="quality-status">720p</p>
                     </div>
@@ -545,14 +514,14 @@
                         <label class="text-sm text-muted block mb-1">Codec</label>
                         <select 
                             id="encode-codec"
-                            class="select-field"
+                            class="select-field w-full"
                             hx-post="/api/update-encode-config"
                             hx-trigger="change"
                             hx-target="closest .card-content"
-                            hx-swap="afterend"
+                            hx-swap="after end"
                         >
-                            <option value="libx264" {% if DEFAULT_CODEC == 'libx264' %}selected{% endif %}>libx264</option>
-                            <option value="libx265" {% if DEFAULT_CODEC == 'libx265' %}selected{% endif %}>libx265</option>
+                            <option value="libx264" selected>libx264</option>
+                            <option value="libx265">libx265</option>
                         </select>
                         <p class="text-xs text-center mt-1" id="codec-status">libx264</p>
                     </div>
@@ -561,11 +530,11 @@
                         <label class="text-sm text-muted block mb-1">Preset</label>
                         <select 
                             id="encode-preset"
-                            class="select-field"
+                            class="select-field w-full"
                             hx-post="/api/update-encode-config"
                             hx-trigger="change"
                             hx-target="closest .card-content"
-                            hx-swap="afterend"
+                            hx-swap="after end"
                         >
                             <option value="superfast">superfast</option>
                             <option value="veryfast" selected>veryfast</option>
@@ -585,7 +554,7 @@
                             hx-post="/api/update-encode-config"
                             hx-trigger="change"
                             hx-target="closest .card-content"
-                            hx-swap="afterend"
+                            hx-swap="after end"
                         >
                         <p class="text-xs text-center mt-1" id="crf-status">28</p>
                     </div>
@@ -598,9 +567,9 @@
     
     <!-- ==================== LIVE QUEUE & TRANSFER PROGRESS ==================== -->
     <section id="queue-section" class="mb-8 fade-in" style="animation-delay: 0.3s;">
-        <div class="card">
+        <div class="card card-square">
             <div class="card-header">
-                <h3 class="card-title">Live Queue & Transfer Progress</h3>
+                <h3 class="card-title">Live Queue &amp; Transfer Progress</h3>
                 <div class="flex justify-end">
                     <button id="refresh-queue" class="btn btn-sm btn-secondary">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -618,7 +587,7 @@
     
     <!-- ==================== LIVE LOG FEED ==================== -->
     <section id="log-section" class="mb-8 fade-in" style="animation-delay: 0.4s;">
-        <div class="card">
+        <div class="card card-square">
             <div class="card-header flex items-center justify-between">
                 <h3 class="card-title">Live Log Feed</h3>
                 <div class="flex text-xs text-muted">
@@ -753,7 +722,7 @@
                     data.logs.forEach(log => {
                         const div = document.createElement('div');
                         div.className = 'p-3 rounded-md text-xs mb-1 fade-in';
-                        div.style.background = 'var(--bg-secondary)';
+        div.style.background = 'var(--bg-secondary)';
                         div.style.borderRadius = '4px';
                         div.textContent = log;
                         logContainer.insertBefore(div, logContainer.firstChild);
@@ -770,60 +739,42 @@
         }
         
         function setupToggleButtons() {
-            // Encoder toggle buttons
-            const encoderOn = document.getElementById('toggle-encoder-on');
-            const encoderOff = document.getElementById('toggle-encoder-off');
-            const encoderStatus = document.getElementById('encoder-status');
+            // Encoder toggle buttons - handle HTMX swap
+            const encoderBtns = document.querySelectorAll('.encoder-btn');
             
-            if (encoderOn && encoderOff && encoderStatus) {
-                // Set initial state based on server
-                const updateEncoderState = function(isOn) {
-                    if (isOn) {
-                        encoderOn.classList.add('hidden');
-                        encoderOff.classList.add('hidden');
-                        encoderOn.classList.remove('hidden');
-                        encoderStatus.textContent = 'Enabled';
+            encoderBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const state = this.dataset.state;
+                    const btnTextOn = this.querySelector('.btn-text.on');
+                    const btnTextOff = this.querySelector('.btn-text.off');
+                    
+                    if (state === 'off') {
+                        // Turn on
+                        btnTextOff.classList.add('hidden');
+                        btnTextOn.classList.remove('hidden');
+                        this.dataset.state = 'on';
+                        document.getElementById('encoder-status').textContent = 'Enabled';
                     } else {
-                        encoderOn.classList.add('hidden');
-                        encoderOff.classList.remove('hidden');
-                        encoderStatus.textContent = 'Disabled';
+                        // Turn off
+                        btnTextOn.classList.add('hidden');
+                        btnTextOff.classList.remove('hidden');
+                        this.dataset.state = 'off';
+                        document.getElementById('encoder-status').textContent = 'Disabled';
                     }
-                };
-                
-                // Initial load
-                fetch('/api/status')
-                    .then(r => r.json())
-                    .then(s => updateEncoderState(s.encoder_enabled || false))
-                    .catch(() => updateEncoderState(false));
-            }
+                });
+            });
             
-            // Anime mode buttons
-            const tagstripBtn = document.getElementById('toggle-anime-tagstrip');
-            const fullBtn = document.getElementById('toggle-anime-full');
-            const animeStatus = document.getElementById('anime-mode-status');
-            
-            if (tagstripBtn && fullBtn && animeStatus) {
-                const updateAnimeMode = function(isTagstrip) {
-                    if (isTagstrip) {
-                        tagstripBtn.classList.add('bg-accent', 'text-white');
-                        tagstripBtn.classList.remove('btn-warning');
-                        fullBtn.classList.remove('bg-accent', 'text-white');
-                        fullBtn.classList.add('btn-warning');
-                        animeStatus.textContent = 'Tagstrip';
-                    } else {
-                        fullBtn.classList.add('bg-accent', 'text-white');
-                        fullBtn.classList.remove('btn-warning');
-                        tagstripBtn.classList.remove('bg-accent', 'text-white');
-                        tagstripBtn.classList.add('btn-warning');
-                        animeStatus.textContent = 'Full';
-                    }
-                };
-                
-                // Initial load
-                fetch('/api/status')
-                    .then(r => r.json())
-                    .then(s => updateAnimeMode(s.anime_mode === 'tagstrip'))
-                    .catch(() => updateAnimeMode(true));
+            // Initial state setup
+            const initialState = '{{ ENCODER_MODE }}';
+            if (initialState === 'encode') {
+                const offBtn = document.getElementById('toggle-encoder-off');
+                const onBtn = document.getElementById('toggle-encoder-on');
+                const status = document.getElementById('encoder-status');
+                if (offBtn && onBtn && status) {
+                    offBtn.classList.add('hidden');
+                    onBtn.classList.remove('hidden');
+                    status.textContent = 'Enabled';
+                }
             }
         }
     </script>
