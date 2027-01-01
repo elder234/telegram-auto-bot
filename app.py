@@ -247,7 +247,7 @@ async def events(request: Request):
         """Generate SSE events."""
         try:
             # Send initial connection event
-            yield f"data: {json.dumps({'type': 'connect', 'timestamp': time.time})}\n\n"
+            yield f"data: {json.dumps({'type': 'connect', 'timestamp': time.time()})}\n\n"
             
             # Loop sending events
             while True:
