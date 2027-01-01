@@ -1,0 +1,31 @@
+version: "3.8"
+
+services:
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telegram-auto-bot
+    restart: unless-stopped
+    ports:
+      - "7860:7860"
+    environment:
+      - PORT=7860
+    # Environment variables are loaded from .env file in the project root
+    # Create a .env file with your Telegram credentials and config
+    volumes:
+      - ./.env:/app/.env:ro
+      # Optional: persist bot data across restarts
+      - bot-data:/tmp/renamed
+      - bot-encoded:/tmp/encoded
+    # Optional: set environment variables directly if you don't want .env file
+    # environment:
+    #   API_ID: your_api_id
+    #   API_HASH: your_api_hash
+    #   BOT_TOKEN: your_bot_token
+    #   DASHBOARD_PASSWORD: your_secure_password
+    #   ...
+
+volumes:
+  bot-data:
+  bot-encoded:
