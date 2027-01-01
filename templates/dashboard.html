@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en" data-tailwind="" dark="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Bot Dashboard</title>
+    
+    <!-- TailwindCSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- HTMX via CDN -->
+    <script src="https://unpkg.com/htmx.org@1.9.5"></script>
+    
+    <!-- SSE Polyfill -->
+    <script src="https://unpkg.com/sse@0.2.0/dist/sse.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --bg-secondary: #12121a;
+            --card: #1a1a24;
+            --border: #2a2a3a;
+            --fg: #e8e8f0;
+            --muted: #6b6b80;
+            --accent: #00d4aa;
+            --accent-hover: #00f5c4;
+            --warning: #ff6b6b;
+            --info: #4a90e2;
+            --success: #00d4aa;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+        }
+        
+        .bg-main {
+            background-color: var(--bg);
+        }
+        
+        .bg-card {
+            background-color: var(--bg-secondary);
+        }
+        
+        .border-custom {
+            border-color: var(--border);
+        }
+        
+        .text-custom {
+            color: var(--fg);
+        }
+        
+        .text-muted {
+            color: var(--muted);
+        }
+        
+        .text-accent {
+            color: var(--accent);
+        }
+        
+        .text-warning {
+            color: var(--warning);
+        }
+        
+        .text-success {
+            color: var(--success);
+        }
+        
+        .text-info {
+            color: var(--info);
+        }
+        
+        .bg-accent {
+            background-color: var(--accent);
+        }
+        
+        .bg-warning {
+            background-color: var(--warning);
+        }
+        
+        .bg-success {
+            background-color: var(--success);
+        }
+        
+        .bg-info {
+            background-color: var(--info);
+        }
+        
+        .btn {
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        
+        .input-field {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+        
+        .select-field {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            padding: 8px 12px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .select-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--muted);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            background-color: var(--bg-secondary);
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-active {
+            background: rgba(0, 212, 170, 0.2);
+            color: var(--accent);
+        }
+        
+        .badge-inactive {
+            background: rgba(255, 107, 107, 0.2);
+            color: var(--warning);
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        .status-dot-active {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+        
+        .status-dot-inactive {
+            background: var(--warning);
+        }
+        
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .progress-fill {
+                transition: width 0s;
+            }
+        }
+        
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.3s ease forwards;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        /* Pulse for active items */
+        .pulse-slow {
+            animation: pulse 2s ease infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+
+<body class="bg-main min-h-screen">
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <div id="flash-messages" class="fixed top-4 right-4 z-50 space-y-2">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
+            <p class="text-sm">{{ message }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        
+        {% block content %}
+        {% endblock %}
+        
+    </div>
+    
+    <!-- SSE Status Indicator -->
+    <div id="sse-status" class="fixed bottom-4 left-4 text-xs text-muted hidden">
+        SSE: disconnected
+    </div>
+    
+    <!-- ==================== OVERVIEW SECTION ==================== -->
+    <section id="overview" class="mb-8 fade-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            
+            <!-- Bot Status Card -->
+            <div class="card span-1">
+                <div class="card-header flex items-center justify-between">
+                    <h3 class="card-title">Bot Status</h3>
+                    <div class="status-dot status-dot-inactive" id="bot-status-dot"></div>
+                </div>
+                <div class="card-content">
+                    <p class="text-sm text-muted" id="bot-mode">Mode: initializing...</p>
+                    <p class="text-xs text-muted" id="bot-queue">Queue: 0/<?= MAX_QUEUE_SIZE ?></p>
+                    <p class="text-xs text-muted" id="bot-uptime">Uptime: --</p>
+                </div>
+            </div>
+            
+            <!-- User Session Card -->
+            <div class="card span-1">
+                <div class="card-header flex items-center justify-between">
+                    <h3 class="card-title">User Session</h3>
+                    <div class="status-dot status-dot-inactive" id="user-session-dot"></div>
+                </div>
+                <div class="card-content">
+                    <p class="text-sm text-muted" id="user-session-status">Disabled</p>
+                    <p class="text-xs text-muted" id="flood-breaker-state">Circuit Breaker: Closed</p>
+                    <button id="flood-breaker-reset" class="btn btn-sm btn-warning text-xs mt-2 hidden"
+                            hx-post="/api/flood-breaker-reset"
+                            hx-trigger="click"
+                            hx-swap="none"
+                            title="Reset Flood Breaker">
+                        Reset
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Queue Card -->
+            <div class="card span-1">
+                <div class="card-header flex items-center justify-between">
+                    <h3 class="card-title">Queue</h3>
+                    <span class="badge badge-active" id="queue-badge">Active</span>
+                </div>
+                <div class="card-content">
+                    <p class="text-sm text-muted" id="queue-count">0 processing</p>
+                    <p class="text-xs text-muted" id="queue-max">Max: <?= MAX_QUEUE_SIZE ?></p>
+                </div>
+            </div>
+            
+            <!-- Disk Space Card -->
+            <div class="card span-1">
+                <div class="card-header flex items-center justify-between">
+                    <h3 class="card-title">Disk Space</h3>
+                    <div class="status-dot status-dot-inactive" id="disk-status-dot"></div>
+                </div>
+                <div class="card-content">
+                    <div class="mt-2">
+                        <p class="text-sm text-muted" id="disk-free">Free: -- GB</p>
+                        <p class="text-xs text-muted" id="disk-total">Total: -- GB</p>
+                    </div>
+                    <div class="mt-3">
+                        <div class="progress-bar mt-2">
+                            <div class="progress-fill" id="disk-progress" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-center text-muted mt-1" id="disk-percent">0%</p>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </section>
+    
+    <!-- ==================== MODULE TOGGLES ==================== -->
+    <section id="module-toggles" class="mb-8 fade-in" style="animation-delay: 0.1s;">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Module Toggles</h3>
+            </div>
+            <div class="card-content">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <!-- Encoder Toggle -->
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Encoder Mode</label>
+                        <div class="flex space-x-2">
+                            <button 
+                                id="toggle-encoder-off"
+                                class="btn btn-sm btn-warning flex-1"
+                                hx-post="/api/toggle-encoder"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-state="off"
+                            >
+                                Off
+                            </button>
+                            <button 
+                                id="toggle-encoder-on"
+                                class="btn btn-sm btn-success flex-1"
+                                hx-post="/api/toggle-encoder"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-state="on"
+                            >
+                                On
+                            </button>
+                        </div>
+                        <p class="text-xs text-center mt-1" id="encoder-status">Disabled</p>
+                    </div>
+                    
+                    <!-- Metadata Toggle -->
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Metadata Enrichment</label>
+                        <div class="flex space-x-2">
+                            <button 
+                                id="toggle-metadata-off"
+                                class="btn btn-sm btn-warning flex-1"
+                                hx-post="/api/toggle-metadata"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-state="off"
+                            >
+                                Off
+                            </button>
+                            <button 
+                                id="toggle-metadata-on"
+                                class="btn btn-sm btn-success flex-1"
+                                hx-post="/api/toggle-metadata"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-state="on"
+                            >
+                                On
+                            </button>
+                        </div>
+                        <p class="text-xs text-center mt-1" id="metadata-status">Disabled</p>
+                    </div>
+                    
+                    <!-- User Session Toggle -->
+                    <div>
+                        <label class="text-sm text-muted block mb-1">User Session</label>
+                        <div class="flex space-x-2">
+                            <button 
+                                id="toggle-user-off"
+                                class="btn btn-sm btn-warning flex-1"
+                                hx-post="/api/toggle-user-session"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-state="off"
+                            >
+                                Off
+                            </button>
+                            <button 
+                                id="toggle-user-on"
+                                class="btn btn-sm btn-success flex-1"
+                                hx-post="/api/toggle-user-session"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-state="on"
+                            >
+                                On
+                            </button>
+                        </div>
+                        <p class="text-xs text-center mt-1" id="user-session-dash-status">Disabled</p>
+                    </div>
+                    
+                    <!-- Anime Mode Toggle -->
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Anime Mode</label>
+                        <div class="flex space-x-2">
+                            <button 
+                                id="toggle-anime-tagstrip"
+                                class="btn btn-sm<?= ' bg-accent text-white' if ANIME_MODE == 'tagstrip' else ' btn-warning' ?>"
+                                hx-post="/api/switch-anime-mode"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-mode="tagstrip"
+                            >
+                                Tagstrip
+                            </button>
+                            <button 
+                                id="toggle-anime-full"
+                                class="btn btn-sm<?= ' bg-accent text-white' if ANIME_MODE == 'full' else ' btn-warning' ?>"
+                                hx-post="/api/switch-anime-mode"
+                                hx-trigger="click"
+                                hx-target="closest .card-content"
+                                hx-swap="afterend"
+                                data-mode="full"
+                            >
+                                Full
+                            </button>
+                        </div>
+                        <p class="text-xs text-center mt-1" id="anime-mode-status">Tagstrip</p>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- ==================== CONFIG PANEL ==================== -->
+    <section id="config-panel" class="mb-8 fade-in" style="animation-delay: 0.2s;">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Configuration Panel</h3>
+            </div>
+            <div class="card-content">
+                
+                <!-- Rename Templates -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <!-- Movie Template -->
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Movie Template</label>
+                        <textarea 
+                            id="movie-template"
+                            name="movie-template"
+                            rows="2"
+                            class="input-field w-full rounded-sm p-3 text-xs text-success min-h-[60px] resize-y"
+                            hx-post="/api/update-template"
+                            hx-trigger="keyupchanged"
+                            hx-target="closest .card-content"
+                            hx-swap="afterend"
+                            data-type="movie"
+                        >
+                            {<?= MOVIE_TEMPLATE | replace('{', '{{').replace('}', '}}') | replace('.', '\\.') }?>
+                        </textarea>
+                        <p class="text-xs text-muted mt-1" id="movie-template-desc">Used for movie renaming</p>
+                    </div>
+                    
+                    <!-- Series Template -->
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Series Template</label>
+                        <textarea 
+                            id="series-template"
+                            name="series-template"
+                            rows="2"
+                            class="input-field w-full rounded-sm p-3 text-xs text-info min-h-[60px] resize-y"
+                            hx-post="/api/update-template"
+                            hx-trigger="keyupchanged"
+                            hx-target="closest .card-content"
+                            hx-swap="afterend"
+                            data-type="series"
+                        >
+                            {<?= SERIES_TEMPLATE | replace('{', '{{').replace('}', '}}') | replace('.', '\\.') }?>
+                        </textarea>
+                        <p class="text-xs text-muted mt-1" id="series-template-desc">Used for TV series renaming</p>
+                    </div>
+                    
+                </div>
+                
+                <!-- Encode Configuration -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Target Quality</label>
+                        <select 
+                            id="encode-quality"
+                            class="select-field"
+                            hx-post="/api/update-encode-config"
+                            hx-trigger="change"
+                            hx-target="closest .card-content"
+                            hx-swap="afterend"
+                        >
+                            <option value="off" <?= 'selected' if DEFAULT_QUALITY == 'off' ? 'selected' : '' ?>>Off</option>
+                            <option value="480p" <?= 'selected' if DEFAULT_QUALITY == '480p' ? 'selected' : '' ?>>480p</option>
+                            <option value="720p" <?= 'selected' if DEFAULT_QUALITY == '720p' ? 'selected' : '' ?>>720p</option>
+                            <option value="1080p" <?= 'selected' if DEFAULT_QUALITY == '1080p' ? 'selected' : '' ?>>1080p</option>
+                        </select>
+                        <p class="text-xs text-center mt-1" id="quality-status">720p</p>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Codec</label>
+                        <select 
+                            id="encode-codec"
+                            class="select-field"
+                            hx-post="/api/update-encode-config"
+                            hx-trigger="change"
+                            hx-target="closest .card-content"
+                            hx-swap="afterend"
+                        >
+                            <option value="libx264" <?= 'selected' if DEFAULT_CODEC == 'libx264' ? 'selected' : '' ?>>libx264</option>
+                            <option value="libx265" <?= 'selected' if DEFAULT_CODEC == 'libx265' ? 'selected' : '' ?>>libx265</option>
+                        </select>
+                        <p class="text-xs text-center mt-1" id="codec-status">libx264</p>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Preset</label>
+                        <select 
+                            id="encode-preset"
+                            class="select-field"
+                            hx-post="/api/update-encode-config"
+                            hx-trigger="change"
+                            hx-target="closest .card-content"
+                            hx-swap="afterend"
+                        >
+                            <option value="superfast">superfast</option>
+                            <option value="veryfast" <?= 'selected' if DEFAULT_CRF and True else '' ?>>veryfast</option>
+                            <option value="faster">faster</option>
+                            <option value="medium">medium</option>
+                        </select>
+                        <p class="text-xs text-center mt-1" id="preset-status">veryfast</p>
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm text-muted block mb-1">CRF</label>
+                        <input 
+                            type="number"
+                            id="encode-crf"
+                            class="input-field w-full text-center"
+                            value="<?= DEFAULT_CRF ?>"
+                            hx-post="/api/update-encode-config"
+                            hx-trigger="change"
+                            hx-target="closest .card-content"
+                            hx-swap="afterend"
+                        >
+                        <p class="text-xs text-center mt-1" id="crf-status">28</p>
+                    </div>
+                    
+                </div>
+                
+            </div>
+        </div>
+    </section>
+    
+    <!-- ==================== LIVE QUEUE & TRANSFER PROGRESS ==================== -->
+    <section id="queue-section" class="mb-8 fade-in" style="animation-delay: 0.3s;">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Live Queue & Transfer Progress</h3>
+                <div class="flex justify-end">
+                    <button id="refresh-queue" class="btn btn-sm btn-secondary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="card-content" id="queue-table">
+                <!-- Queue table will be populated by HTMX -->
+                <p class="text-muted text-sm text-center py-8">Loading queue...</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- ==================== LIVE LOG FEED ==================== -->
+    <section id="log-section" class="mb-8 fade-in" style="animation-delay: 0.4s;">
+        <div class="card">
+            <div class="card-header flex items-center justify-between">
+                <h3 class="card-title">Live Log Feed</h3>
+                <div class="flex text-xs text-muted">
+                    <span>Auto-refresh: 2s</span>
+                    <a href="/events" class="underline text-accent" target="_blank">Open SSE</a>
+                </div>
+            </div>
+            <div class="card-content" id="log-feed">
+                <!-- Log entries will appear here via SSE -->
+                <p class="text-xs text-muted text-center py-8">Waiting for logs...</p>
+            </div>
+        </div>
+    </section>
+    
+    <script>
+        // Initialize dashboard on load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize SSE connection
+            initSSE();
+            
+            // Initial data load
+            loadInitialData();
+            
+            // Setup button toggles
+            setupToggleButtons();
+        });
+        
+        function initSSE() {
+            const eventSource = new EventSource("/events");
+            
+            eventSource.onopen = function() {
+                document.getElementById('sse-status').classList.add('hidden');
+                document.getElementById('sse-status').textContent = 'SSE: connected';
+            };
+            
+            eventSource.onerror = function(event) {
+                console.error('SSE error', event);
+                document.getElementById('sse-status').classList.remove('hidden');
+                document.getElementById('sse-status').textContent = 'SSE: error - reconnecting...';
+                setTimeout(initSSE, 3000);
+            };
+            
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleSSEMessage(data);
+                } catch (e) {
+                    console.error('Failed to parse SSE data', e);
+                }
+            };
+        }
+        
+        function handleSSEMessage(data) {
+            if (data.type === 'connect') {
+                document.getElementById('sse-status').classList.add('hidden');
+                document.getElementById('sse-status').textContent = 'SSE: connected';
+            } else if (data.type === 'update') {
+                updateDashboard(data);
+            }
+        }
+        
+        async function loadInitialData() {
+            // Fetch initial state from server
+            try {
+                const response = await fetch('/api/status');
+                if (response.ok) {
+                    const status = await response.json();
+                    updateFromStatus(status);
+                }
+            } catch (e) {
+                console.error('Failed to load initial state', e);
+            }
+        }
+        
+        function updateFromStatus(status) {
+            // Update bot status
+            if (status.bot_running) {
+                document.getElementById('bot-status-dot').classList.remove('status-dot-inactive');
+                document.getElementById('bot-status-dot').classList.add('status-dot-active');
+                document.getElementById('bot-mode').textContent = 'Mode: ' + (status.mode || 'fast_rename');
+            }
+            
+            if (status.queue_size !== undefined) {
+                document.getElementById('queue-count').textContent = 
+                    (status.queue_size || 0) + ' processing';
+            }
+            
+            // Update system stats
+            if (status.system) {
+                const s = status.system;
+                document.getElementById('cpu-progress').style.width = Math.round(s.cpu_percent) + '%';
+                document.getElementById('cpu-percent').textContent = Math.round(s.cpu_percent) + '%';
+                document.getElementById('mem-progress').style.width = Math.round(s.mem_percent) + '%';
+                document.getElementById('mem-percent').textContent = Math.round(s.mem_percent) + '%';
+                document.getElementById('disk-progress').style.width = Math.round(s.disk_percent) + '%';
+                document.getElementById('disk-percent').textContent = Math.round(s.disk_percent) + '%';
+                document.getElementById('disk-free').textContent = 'Free: ' + s.disk_free_gb + ' GB';
+                document.getElementById('disk-total').textContent = 'Total: ' + s.disk_total_gb + ' GB';
+            }
+            
+        }
+        
+        function updateDashboard(data) {
+            // Update system stats from SSE
+            if (data.system) {
+                const s = data.system;
+                document.getElementById('cpu-progress').style.width = Math.round(s.cpu_percent) + '%';
+                document.getElementById('cpu-percent').textContent = Math.round(s.cpu_percent) + '%';
+                document.getElementById('mem-progress').style.width = Math.round(s.mem_percent) + '%';
+                document.getElementById('mem-percent').textContent = Math.round(s.mem_percent) + '%';
+                document.getElementById('disk-progress').style.width = Math.round(s.disk_percent) + '%';
+                document.getElementById('disk-percent').textContent = Math.round(s.disk_percent) + '%';
+            }
+            
+            // Update queue size
+            if (data.queue_size !== undefined) {
+                document.getElementById('queue-count').textContent = 
+                    data.queue_size + ' processing';
+            }
+            
+            // Add new logs
+            if (data.logs && Array.isArray(data.logs)) {
+                const logContainer = document.getElementById('log-feed');
+                if (logContainer) {
+                    // Clear existing logs beyond the limit
+                    const children = logContainer.children;
+                    while (children.length > 100) {
+                        logContainer.removeChild(children[0]);
+                    }
+                    
+                    // Add new logs at the top
+                    data.logs.forEach(log => {
+                        const div = document.createElement('div');
+                        div.className = 'p-3 rounded-md text-xs mb-1 fade-in';
+                        div.style.background = 'var(--bg-secondary)';
+                        div.style.borderRadius = '4px';
+                        div.textContent = log;
+                        logContainer.insertBefore(div, logContainer.firstChild);
+                    });
+                }
+            }
+        }
+        
+        function updateQueueSize(size) {
+            const el = document.getElementById('queue-count');
+            if (el) {
+                el.textContent = size + ' processing';
+            }
+        }
+        
+        function setupToggleButtons() {
+            // Encoder toggle buttons
+            const encoderOn = document.getElementById('toggle-encoder-on');
+            const encoderOff = document.getElementById('toggle-encoder-off');
+            const encoderStatus = document.getElementById('encoder-status');
+            
+            if (encoderOn && encoderOff && encoderStatus) {
+                // Set initial state based on server
+                const updateEncoderState = function(isOn) {
+                    if (isOn) {
+                        encoderOn.classList.add('hidden');
+                        encoderOff.classList.add('hidden');
+                        encoderOn.classList.remove('hidden');
+                        encoderStatus.textContent = 'Enabled';
+                    } else {
+                        encoderOn.classList.add('hidden');
+                        encoderOff.classList.remove('hidden');
+                        encoderStatus.textContent = 'Disabled';
+                    }
+                };
+                
+                // Initial load
+                fetch('/api/status')
+                    .then(r => r.json())
+                    .then(s => updateEncoderState(s.encoder_enabled || false))
+                    .catch(() => updateEncoderState(false));
+            }
+            
+            // Anime mode buttons
+            const tagstripBtn = document.getElementById('toggle-anime-tagstrip');
+            const fullBtn = document.getElementById('toggle-anime-full');
+            const animeStatus = document.getElementById('anime-mode-status');
+            
+            if (tagstripBtn && fullBtn && animeStatus) {
+                const updateAnimeMode = function(isTagstrip) {
+                    if (isTagstrip) {
+                        tagstripBtn.classList.add('bg-accent', 'text-white');
+                        tagstripBtn.classList.remove('btn-warning');
+                        fullBtn.classList.remove('bg-accent', 'text-white');
+                        fullBtn.classList.add('btn-warning');
+                        animeStatus.textContent = 'Tagstrip';
+                    } else {
+                        fullBtn.classList.add('bg-accent', 'text-white');
+                        fullBtn.classList.remove('btn-warning');
+                        tagstripBtn.classList.remove('bg-accent', 'text-white');
+                        tagstripBtn.classList.add('btn-warning');
+                        animeStatus.textContent = 'Full';
+                    }
+                };
+                
+                // Initial load
+                fetch('/api/status')
+                    .then(r => r.json())
+                    .then(s => updateAnimeMode(s.anime_mode === 'tagstrip'))
+                    .catch(() => updateAnimeMode(true));
+            }
+        }
+    </script>
+</body>
+</html>

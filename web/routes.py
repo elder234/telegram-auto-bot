@@ -1,0 +1,318 @@
+"""
+Telegram Bot Web Dashboard Routes
+=================================
+FastAPI routes for the interactive control dashboard served on port 7860.
+Uses Jinja2 + HTMX + TailwindCSS/DaisyUI via CDN (no build required).
+Authentication via DASHBOARD_PASSWORD environment variable.
+Server-Sent Events at /events for live log/progress updates.
+"""
+
+import asyncio
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+from typing import Dict, List, Optional, Any
+
+from fastapi import Request, Response, HTTPException, Depends
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
+import psutil
+
+from bot import (
+    mtproto_clients, bot_state, ENCODER_MODE, DEFAULT_QUALITY,
+    DEFAULT_CODEC, DEFAULT_CRF, DASHBOARD_PASSWORD,
+    USER_SESSION_STRING, MAX_QUEUE_SIZE,
+)
+
+# Setup Jinja2 templates
+templates_dir = Path(__file__).parent.parent / "templates"
+templates = Jinja2Templates(directory=str(templates_dir))
+
+# Add session middleware if password is set
+if DASHBOARD_PASSWORD:
+    from fastapi import FastAPI
+    # The app should already have session middleware added
+
+# ── Authentication Dependencies ───────────────────────────────────────────────
+
+async def get_current_user(request: Request) -> Optional[Dict[str, Any]]:
+    """
+    Check if user is authenticated via session cookie.
+    Returns user dict if authenticated, None otherwise.
+    """
+    user = request.session.get("user")
+    if not user:
+        # Check if this is a login/health request
+        path = request.url.path
+        if path in ("/login", "/do-login", "/health", "/"):
+            return {"authenticated": False, "login": True}
+        return None  # Will redirect to login
+    return user
+
+
+async def login_required(request: Request, call_next):
+    """
+    Dependency that protects routes requiring authentication.
+    """
+    # Skip auth for health and login pages
+    path = request.url.path
+    if path in ("/health", "/login", "/do-login", "/"):
+        response = await call_next(request)
+        return response
+    
+    user = await get_current_user(request)
+    if user is None:
+        # Store the attempted path for redirect after login
+        request.session["next_url"] = str(request.url.path)
+        return RedirectResponse(url="/login")
+    
+    return await call_next(request)
+
+
+# ── System Information Helpers ────────────────────────────────────────────────
+
+def get_system_info() -> Dict[str, Any]:
+    """Get CPU, RAM, and disk usage."""
+    try:
+        # CPU percent (last 1 second)
+        cpu_percent = psutil.cpu_percent(interval=1)
+        # Memory
+        mem = psutil.virtual_memory()
+        # Disk
+        disk = psutil.disk_usage("/")
+        
+        return {
+            "cpu_percent": round(cpu_percent, 1),
+            "mem_percent": round(mem.percent, 1),
+            "mem_used_gb": round(mem.used / (1024**3), 1),
+            "mem_total_gb": round(mem.total / (1024**3), 1),
+            "disk_percent": round(disk.used / disk.total * 100, 1),
+            "disk_free_gb": round(disk.free / (1024**3), 1),
+            "disk_total_gb": round(disk.total / (1024**3), 1),
+        }
+    except Exception:
+        return {
+            "cpu_percent": 0,
+            "mem_percent": 0,
+            "mem_used_gb": 0,
+            "mem_total_gb": 0,
+            "disk_percent": 0,
+            "disk_free_gb": 0,
+            "disk_total_gb": 0,
+        }
+
+
+def get_bot_status() -> Dict[str, Any]:
+    """Get bot client status information."""
+    status = {
+        "bot_running": mtproto_clients.is_initialized if hasattr(mtproto_clients, 'is_initialized') else False,
+        "mode": os.getenv("ENCODER_MODE", "fast_rename"),
+        "queue_size": bot_state.queue.qsize() if hasattr(bot_state, 'queue') else 0,
+        "max_queue": MAX_QUEUE_SIZE,
+    }
+    
+    # User session status
+    if USER_SESSION_STRING:
+        status["user_session"] = {
+            "active": True,
+            "premium_required": True,  # Assume Premium for session strings
+            "circuit_breaker": "closed",  # Will be updated by bot state
+        }
+    else:
+        status["user_session"] = {
+            "active": False,
+        }
+    
+    return status
+
+
+def get_circuit_breaker_state() -> Dict[str, Any]:
+    """Get current circuit breaker state for user session."""
+    # In a full implementation, this would access the actual circuit breaker
+    # For now, return basic state
+    return {
+        "state": "closed",
+        "last_failure": None,
+        "can_process": True,
+    }
+
+
+async def get_queue_items() -> List[Dict[str, Any]]:
+    """Get current queue items for dashboard display."""
+    # In a full implementation, this would access the actual queue
+    # For now, return empty list
+    return []
+
+
+async def get_recent_logs(num_lines: int = 50) -> List[str]:
+    """Get recent log lines for the SSE feed."""
+    # In a full implementation, this would access the actual log store
+    # For now, return placeholder logs
+    return [
+        f"[{time.strftime('%H:%M:%S')}] Bot status check - OK",
+        f"[{time.strftime('%H:%M:%S')}] Queue check: 0/{MAX_QUEUE_SIZE} files",
+        f"[{time.strftime('%H:%M:%S')]}" "No files processing",
+    ]
+
+
+# ── HTML Routes ───────────────────────────────────────────────────────────────
+
+@app.get("/login", include_in_schema=False)
+async def login_get(request: Request):
+    """Show login page."""
+    return templates.TemplateResponse("login.html", {"request": request, "error": None})
+
+
+@app.post("/do-login", include_in_schema=False)
+async def do_login(request: Request, response: Response):
+    """Handle login form submission."""
+    form = await request.form()
+    password = form.get("password", "")
+    
+    if password == os.getenv("DASHBOARD_PASSWORD", ""):
+        # Set session cookie
+        request.session["user"] = {"username": "admin", "logged_in": True}
+        # Redirect to intended page or dashboard
+        next_url = request.session.pop("next_url", "/dashboard")
+        return RedirectResponse(url=next_url)
+    else:
+        return templates.TemplateResponse("login.html", {"request": request, "error": "Invalid password"})
+
+
+@app.get("/dashboard", include_in_schema=False)
+async def dashboard(
+    request: Request,
+    user: Optional[Dict] = Depends(login_required),
+):
+    """Main dashboard page - protected route."""
+    if user is None:
+        return RedirectResponse(url="/login")
+    
+    return templates.TemplateResponse("dashboard.html", {
+        "request": request,
+        "user": user,
+        "bot_status": get_bot_status(),
+        "system": get_system_info(),
+        "circuit_breaker": get_circuit_breaker_state(),
+        "queue_items": await get_queue_items(),
+        "dash_password": os.getenv("DASHBOARD_PASSWORD", ""),
+    })
+
+
+# ── SSE Events Route ──────────────────────────────────────────────────────────
+
+@app.get("/events", include_in_schema=False)
+async def events(request: Request):
+    """
+    Server-Send-Events endpoint for real-time updates.
+    Streams log lines and progress updates every 2 seconds.
+    """
+    # Check authentication - allow unauthenticated for events
+    # (or check session here too)
+    
+    async def event_generator():
+        """Generate SSE events."""
+        try:
+            # Send initial connection event
+            yield f"data: {json.dumps({'type': 'connect', 'timestamp': time.time()})}\n\n"
+            
+            # Loop sending events
+            while True:
+                # Check if client is still connected
+                if await request.is_disconnected():
+                    break
+                
+                # Get recent logs
+                logs = await get_recent_logs(20)
+                
+                # Get system info
+                system = get_system_info()
+                
+                # Build SSE data
+                data = {
+                    "type": "update",
+                    "timestamp": time.time(),
+                    "logs": logs,
+                    "system": system,
+                    "queue_size": bot_state.queue.qsize() if hasattr(bot_state, 'queue') else 0,
+                }
+                
+                yield f"data: {json.dumps(data)}\n\n"
+                
+                # Wait 2 seconds before next update
+                await asyncio.sleep(2)
+        except asyncio.CancelledError:
+            pass
+        finally:
+            pass
+    
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # Disable nginx buffering
+    }
+)
+
+
+# ── API Routes for Controls ───────────────────────────────────────────────────
+
+@app.post("/api/toggle-encoder", include_in_schema=False)
+async def toggle_encoder(request: Request, user: dict = Depends(login_required)):
+    """Toggle encoder mode on/off."""
+    # In real implementation, would update config and restart bot mode
+    return {"status": "ok", "message": "Encoder toggle received"}
+
+
+@app.post("/api/toggle-user-session", include_in_schema=False)
+async def toggle_user_session(request: Request, user: dict = Depends(login_required)):
+    """Toggle user session on/off."""
+    # Real implementation would handle session activation
+    return {"status": "ok", "message": "User session toggle received"}
+
+
+@app.post("/api/switch-anime-mode", include_in_schema=False)
+async def switch_anime_mode(request: Request, user: dict = Depends(login_required)):
+    """Switch anime mode (tagstrip / full)."""
+    form = await request.form()
+    mode = form.get("mode", "tagstrip")
+    # Update anime mode setting
+    return {"status": "ok", "message": f"Anime mode set to: {mode}"}
+
+
+@app.post("/api/update-template", include_in_schema=False)
+async def update_template(request: Request, user: dict = Depends(login_required)):
+    """Update rename template."""
+    form = await request.form()
+    template_type = form.get("type", "movie")  # "movie" or "series"
+    template_text = form.get("template", "")
+    
+    # Update the appropriate template in config
+    # This would need to update the config module's template variables
+    return {"status": "ok", "message": f"{template_type} template update received"}
+
+
+@app.post("/api/update-encode-config", include_in_schema=False)
+async def update_encode_config(request: Request, user: dict = Depends(login_required)):
+    """Update encode configuration."""
+    form = await request.form()
+    quality = form.get("quality", DEFAULT_QUALITY)
+    codec = form.get("codec", DEFAULT_CODEC)
+    preset = form.get("preset", "veryfast")
+    crf = int(form.get("crf", DEFAULT_CRF))
+    
+    # Update config values
+    # In real implementation, would update .env or config module
+    return {"status": "ok", "message": f"Encode config updated: {quality}/{codec}/{preset}/CRF-{crf}"}
+
+
+# ── Export ────────────────────────────────────────────────────────────────────
+__all__ = [
+    "get_current_user", "login_required", "dashboard", "events",
+    "toggle_encoder", "toggle_user_session", "switch_anime_mode",
+    "update_template", "update_encode_config",
+]

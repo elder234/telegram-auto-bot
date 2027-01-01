@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en" data-tailwind="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Bot Dashboard</title>
+    
+    <!-- TailwindCSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- HTMX via CDN -->
+    <script src="https://unpkg.com/htmx.org@1.9.5"></script>
+    
+    <!-- SSE Polyfill for older browsers -->
+    <script src="https://unpkg.com/sse@0.2.0/dist/sse.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wghttl@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --bg-secondary: #12121a;
+            --card: #1a1a24;
+            --border: #2a2a3a;
+            --fg: #e8e8f0;
+            --muted: #6b6b80;
+            --accent: #00d4aa;
+            --accent-hover: #00f5c4;
+            --warning: #ff6b6b;
+            --info: #4a90e2;
+            --success: #00d4aa;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+        }
+        
+        .bg-main {
+            background-color: var(--bg);
+        }
+        
+        .bg-card {
+            background-color: var(--bg-secondary);
+        }
+        
+        .border-custom {
+            border-color: var(--border);
+        }
+        
+        .text-custom {
+            color: var(--fg);
+        }
+        
+        .text-muted {
+            color: var(--muted);
+        }
+        
+        .text-accent {
+            color: var(--accent);
+        }
+        
+        .text-warning {
+            color: var(--warning);
+        }
+        
+        .text-success {
+            color: var(--success);
+        }
+        
+        .text-info {
+            color: var(--info);
+        }
+        
+        .bg-accent {
+            background-color: var(--accent);
+        }
+        
+        .bg-warning {
+            background-color: var(--warning);
+        }
+        
+        .bg-success {
+            background-color: var(--success);
+        }
+        
+        .bg-info {
+            background-color: var(--info);
+        }
+        
+        .btn {
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        
+        .input-field {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+        
+        .select-field {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            padding: 8px 12px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .select-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.1);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--muted);
+        }
+        
+        /* Progress bar styling */
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            background-color: var(--bg-secondary);
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        /* Animation classes */
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .fade-in {
+                animation: none;
+                opacity: 1;
+            }
+            .progress-fill {
+                transition: width 0s;
+            }
+        }
+    </style>
+</head>
+<body class="bg-main min-h-screen">
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <div id="flash-messages" class="fixed top-4 right-4 z-50 space-y-2">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg max-w-md shadow-lg" style="background: var(--card); border: 1px solid var(--border);">
+            <p class="text-sm">{{ message }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        
+        {% block content %}
+        {% endblock %}
+        
+    </div>
+    
+    <!-- SSE Connection Status -->
+    <div id="sse-status" class="fixed bottom-4 left-4 text-xs text-muted hidden">
+        SSE: disconnected
+    </div>
+    
+    <script>
+        // Initialize Tailwind
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dashboardBg: '#0a0a0f',
+                        dashboardCard: '#12121a',
+                        dashboardBorder: '#2a2a3a',
+                        dashboardFg: '#e8e8f0',
+                        dashboardMuted: '#6b6b80',
+                        dashboardAccent: '#00d4aa',
+                    }
+                }
+            }
+        }
+        
+        // SSE Connection Management
+        let eventSource = null;
+        let reconnectAttempts = 0;
+        const maxReconnects = 10;
+        
+        function initSSE() {
+            // Check if SSE is already active
+            if (eventSource && eventSource.readyState !== EventSource.CLOSED) {
+                return;
+            }
+            
+            // Close existing connection
+            if (eventSource) {
+                eventSource.close();
+            }
+            
+            // Connect to SSE endpoint
+            eventSource = new EventSource("/events");
+            
+            eventSource.onopen = function() {
+                document.getElementById('sse-status').classList.add('hidden');
+                reconnectAttempts = 0;
+            };
+            
+            eventSource.onerror = function(event) {
+                console.error('SSE error', event);
+                document.getElementById('sse-status').classList.remove('hidden');
+                document.getElementById('sse-status').textContent = 'SSE: error - reconnecting...';
+                reconnectAttempts++;
+                
+                if (reconnectAttempts >= maxReconnects) {
+                    document.getElementById('sse-status').textContent = 'SSE: max reconnects reached';
+                } else {
+                    // Exponential backoff
+                    const delay = Math.min(1000 * 2 ** reconnectAttempts, 30000);
+                    setTimeout(initSSE, delay);
+                }
+            };
+            
+            eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleSSEMessage(data);
+                } catch (e) {
+                    console.error('Failed to parse SSE data', e);
+                }
+            };
+        }
+        
+        function handleSSEMessage(data) {
+            if (data.type === 'connect') {
+                document.getElementById('sse-status').classList.add('hidden');
+                document.getElementById('sse-status').textContent = 'SSE: connected';
+            } else if (data.type === 'update') {
+                updateDashboard(data);
+            }
+        }
+        
+        function updateDashboard(data) {
+            // Update log feed
+            const logContainer = document.getElementById('log-feed');
+            if (logContainer) {
+                // Add new logs at the top
+                data.logs.forEach(log => {
+                    const div = document.createElement('div');
+                    div.className = 'p-3 rounded-md text-xs mb-1 fade-in';
+                    div.style.background = 'var(--bg-secondary)';
+                    div.style.borderRadius = '4px';
+                    div.textContent = log;
+                    logContainer.insertBefore(div, logContainer.firstChild);
+                    
+                    // Keep only last 50 lines
+                    const children = logContainer.children;
+                    while (children.length > 50) {
+                        logContainer.removeChild(children[children.length - 1]);
+                    }
+                });
+            }
+            
+            // Update system stats
+            updateSystemStats(data.system);
+            
+            // Update queue size
+            if (data.queue_size !== undefined) {
+                updateQueueSize(data.queue_size);
+            }
+        }
+        
+        function updateSystemStats(system) {
+            if (!system) return;
+            
+            // CPU
+            const cpuPercent = Math.round(system.cpu_percent);
+            document.getElementById('cpu-progress').style.width = cpuPercent + '%';
+            document.getElementById('cpu-percent').textContent = cpuPercent + '%';
+            
+            // Memory
+            const memPercent = Math.round(system.mem_percent);
+            document.getElementById('mem-progress').style.width = memPercent + '%';
+            document.getElementById('mem-percent').textContent = memPercent + '%';
+            
+            // Disk
+            const diskPercent = Math.round(system.disk_percent);
+            document.getElementById('disk-progress').style.width = diskPercent + '%';
+            document.getElementById('disk-percent').textContent = diskPercent + '%';
+        }
+        
+        function updateQueueSize(size) {
+            const el = document.getElementById('queue-size');
+            if (el) {
+                el.textContent = size;
+            }
+        }
+        
+        // Button toggle for HTMX
+        document.addEventListener('htmx:afterSwap', function(evt) {
+            // Re-init progress bars after HTMX swap
+            initProgressBars();
+        });
+        
+        function initProgressBars() {
+            // Initialize any progress bars on the page
+            const progressBars = document.querySelectorAll('.progress-fill');
+            progressBars.forEach(bar => {
+                const width = bar.getAttribute('data-width');
+                if (width) {
+                    bar.style.width = width + '%';
+                }
+            });
+        }
+        
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            initSSE();
+            initProgressBars();
+        });
+    </script>
+</body>
+</html>

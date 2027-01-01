@@ -1,0 +1,99 @@
+================================================================================
+                    TELEGRAM AUTO-FORWARD BOT - LIVE DEMO
+================================================================================
+
+  ╔═══════════════════════════════════════════════════════════════════════════╗
+  ║  SOURCE CHANNEL                                                   ║  │
+  ║  ┌──────────────────────────────────────────────────────────────┐     ║  │
+  ║  │  📥  [Video File]                                               │     ║  │
+  ║  │  └─────────────────────────────────────────────────────────┘     │     ║  │
+  ║  │  • 1080p MKV                                                    │     ║  │
+  ║  │  • @ChannelName promotional spam                               │     ║  │
+  ║  │  • 2.5 GB file size                                            │     ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘     ║  │
+  ║                                                                     ║  │
+  ║  ↓  MTProto Client (bot_client)                                   ║  │
+  ║  │  • Auth: BOT_TOKEN + API_ID + API_HASH                       │     ║  │
+  ║  │  • Download: asyncio.create_subprocess_exec (non-blocking)   │     ║  │
+  ║  │  • Supports: up to 2 GB via MTProto (NOT 20MB/50MB Bot API)   │     ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘     ║  │
+  ║                                                                     ║  │
+  ║  ↓  Smart Renaming Pipeline                                       ║  │
+  ║  │  ┌─────────────────────────────────────────────────────┐       ║  │
+  ║  │  │  ██▉▉▉▉▌ 1080p detected from filename              │       ║  │
+  ║  │  │  ████▉▉▉▉▉▉▌ quality hierarchy:                      │       ║  │
+  ║  │  │  1. Filename has resolution? YES → 1080p           │       ║  │
+  ║  │  │  2. Check video.height? → map: 1000-1999 = 1080p   │       ║  │
+  ║  │  │  3. Fallback: QUALITY_FALLBACK config (NOT 1080p!) │       ║  │
+  ║  │  │  4. Strip: @usernames, t.me/links, emojis, promos   │       ║  │
+  ║  │  │  5. Anime mode: preserve title/episode/resolution   │       ║  │
+  ║  │  └─────────────────────────────────────────────────────┘       ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘     ║  │
+  ║                                                                     ║  │
+  ║  ↓  Metadata Enrichment (Parallel async)                          ║  │
+  ║  │  ┌─────────────────────────────────────────────────────┐       ║  │
+  ║  │  │  ██▉▉▉▉▌ TMDB API call (Movies/TV)                 │       ║  │
+  ║  │  │  │  • Title, Year, IMDb ID, rating, genres         │       ║  │
+  ║  │  │  └─────────────────────────────────────────────────┘       ║  │
+  ║  │  │  ██▉▉▉▉▌ Kitsu API call (Anime only)               │       ║  │
+  ║  │  │  │  • Canonical title, year, episode count, rating │       ║  │
+  ║  │  │  └─────────────────────────────────────────────────┘       ║  │
+  ║  │  └─────────────────────────────────────────────────────────────┘       ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘     ║  │
+  ║                                                                     ║  │
+  ║  ┌─────────────────────────────────────────────────────────────┐       ║  │
+  ║  │  ▶️  FAST RENOME MODE (default)                          │       ║  │
+  ║  │  │  • ffmpeg -c copy (remux, NO re-encoding)            │       ║  │
+  ║  │  │  • Instant filename update                          │       ║  │
+  ║  │  │  • Forward to target channel with clean caption       │       ║  │
+  ║  │  └─────────────────────────────────────────────────────────────┘       ║  │
+  ║  │  ┌─────────────────────────────────────────────────────┐       ║  │
+  ║  │  │  ▶️  ENCODE MODE                                       │       ║  │
+  ║  │  │  • Select quality: 480p / 720p / 1080p             │       ║  │
+  ║  │  │  • Select codec: libx264 / libx265                 │       ║  │
+  ║  │  │  • Select preset: veryfast / faster / medium       │       ║  │
+  ║  │  │  • CRF: 26-28 for x265                              │       ║  │
+  ║  │  │  • Progress bar throttled: 7s minimum between edits  │       ║  │
+  ║  │  │  • Safe cleanup in finally: blocks                    │       ║  │
+  ║  │  └─────────────────────────────────────────────────────────────┘       ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘       ║  │
+  ║                                                                     ║  │
+  ║  ↓  Forward to Target Channel                                     ║  │
+  ║  │  ┌─────────────────────────────────────────────────────┐       ║  │
+  ║  │  │  📤  Target Channel -1009876543210                   │       ║  │
+  ║  │  │  │  • New filename: Movie.Name.2023.1080p.Encoder.mkv│       ║  │
+  ║  │  │  │  • Clean caption: 🎬 Movie Name (2023)\n          │       ║  │
+  ║  │  │  │    📺 Quality: 1080p Encoder\n       │       ║  │
+  ║  │  │  │    💾 File Size: 1.8 GB\n       │       ║  │
+  ║  │  │  │    🔗 IMDb: https://imdb.com/title/tt1234567/      │       ║  │
+  ║  │  │  └─────────────────────────────────────────────────────┘       ║  │
+  ║  │  │  • anti-flood measures: 7s edit throttle, cooldowns    │       ║  │
+  ║  │  │  • circuit breaker if FloodWait > 300s                │       ║  │
+  ║  │  └─────────────────────────────────────────────────────────────┘       ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘     ║  │
+  ║                                                                     ║  │
+  ║  ↓  Live Dashboard (Port 7860, Simultaneous!)                      ║  │
+  ║  │  🌐  http://localhost:7860/dashboard                           │       ║  │
+  ║  │  ┌─────────────────────────────────────────────────────────┐       ║  │
+  ║  │  │  • Live progress bars (updating every 2s via SSE)      │       ║  │
+  ║  │  │  • Log feed (auto-scrolling latest 50 lines)           │       ║  │
+  ║  │  │  • Toggle: Encoder On/Off, User Session, Anime Mode   │       ║  │
+  ║  │  │  • Config: Templates, Quality, Codec, CRF, Preset      │       ║  │
+  ║  │  │  • System stats: CPU, RAM, Disk Space                  │       ║  │
+  ║  │  │  • Cancel/Pause queue buttons                        │       ║  │
+  ║  │  │  • SSE: /events endpoint for real-time updates         │       ║  │
+  ║  │  └─────────────────────────────────────────────────────────┘       ║  │
+  ║  │  • HTMX + TailwindCSS via CDN - ZERO build step!           │       ║  │
+  ║  │  • Session-cookie auth: DASHBOARD_PASSWORD                 │       ║  │
+  ║  └─────────────────────────────────────────────────────────────────┘       ║  │
+  ║                                                                     ║  │
+  ║  ✅  END TO END: Media → Analysis → Metadata → Forward → Dashboard │       ║  │
+  ║  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+================================================================================
+
+RECORDING TIPS:
+  • Terminal: record with asciinema or ffmpeg -f x11grab
+  • Docker:  docker run -d -p 7860:7860 your-image
+  • Dashboard: visit http://localhost:7860/dashboard
+  • Login: DASHBOARD_PASSWORD from .env.example
+================================================================================
