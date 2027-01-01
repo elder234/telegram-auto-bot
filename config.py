@@ -81,10 +81,7 @@ def validate_config() -> bool:
         errors.append("API_HASH is required")
     if not BOT_TOKEN:
         errors.append("BOT_TOKEN is required")
-    if not SOURCE_CHANNEL_IDS:
-        errors.append("SOURCE_CHANNEL_IDS is required")
-    if not TARGET_CHANNEL_ID:
-        errors.append("TARGET_CHANNEL_ID is required")
+    # Channels are configured per forwarding task in the dashboard (tasks.json).
     
     if errors:
         logging.error("Configuration validation failed:")

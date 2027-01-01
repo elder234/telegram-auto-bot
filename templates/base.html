@@ -389,6 +389,52 @@
         </div>
     </section>
     
+    <!-- ==================== FORWARDING TASKS ==================== -->
+    <section id="tasks-section" class="mb-8 fade-in" style="animation-delay: 0.25s;">
+        <div class="card card-square">
+            <div class="card-header">
+                <h3 class="card-title">Forwarding Tasks</h3>
+            </div>
+            <div class="card-content">
+                <form id="add-task-form"
+                      hx-post="/dashboard/api/tasks"
+                      hx-target="#tasks-list"
+                      hx-swap="innerHTML"
+                      hx-on="htmx:afterRequest: if (event.detail.successful) this.reset()"
+                      class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end mb-4">
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Task Name</label>
+                        <input type="text" name="name" placeholder="My Channel" class="input-field w-full rounded-sm p-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Source Channel ID</label>
+                        <input type="text" name="source_chat_id" required placeholder="-1001234567890" class="input-field w-full rounded-sm p-2 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Target Channel ID</label>
+                        <input type="text" name="target_chat_id" required placeholder="-1009876543210" class="input-field w-full rounded-sm p-2 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="text-sm text-muted block mb-1">Mode</label>
+                        <select name="mode" class="select-field w-full text-xs">
+                            <option value="fast_rename">Smart Rename</option>
+                            <option value="forward">Plain Forward</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-1 text-xs text-muted">
+                            <input type="checkbox" name="rename" value="true" checked> Rename
+                        </label>
+                        <button type="submit" class="btn btn-sm bg-accent text-white">Add Task</button>
+                    </div>
+                </form>
+                <div id="tasks-list" hx-get="/dashboard/api/tasks" hx-trigger="load">
+                    <p class="text-sm text-muted text-center py-4">Loading tasks...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
     <!-- ==================== LIVE QUEUE & TRANSFER PROGRESS ==================== -->
     <section id="queue-section" class="mb-8 fade-in" style="animation-delay: 0.3s;">
         <div class="card card-square">

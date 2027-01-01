@@ -29,6 +29,9 @@ from bot import (
     USER_SESSION_STRING, MAX_QUEUE_SIZE, validate_config,
 )
 
+# Import task storage
+from tasks import load_tasks
+
 # Import web routes
 from web.routes import app as web_app, templates, get_current_user, login_required
 
@@ -167,6 +170,9 @@ async def api_status():
         "encoder_enabled": ENCODER_MODE == "encode",
         "user_session_active": bool(USER_SESSION_STRING),
         "anime_mode": os.getenv("ANIME_MODE", "tagstrip"),
+        "tasks_count": len(load_tasks()),
+        "processed": bot_state.processed,
+        "failed": bot_state.failed,
         "system": system,
     }
 
@@ -322,30 +328,13 @@ def get_system_info() -> Dict[str, Any]:
 
 async def get_recent_logs(num_lines: int = 50) -> List[str]:
     """Get recent log lines for the SSE feed."""
-    import logging
-    import io
-    
-    # Get logger handlers
-    logs = []
-    try:
-        # Try to get logs from the bot logger
-        handler = logging.StreamHandler(io.StringIO())
-        handler.setLevel(logging.INFO)
-        
-        # In a real implementation, we'd have a log queue or buffer
-        # For now, return placeholder logs
-        placeholder_logs = [
-            f"[{__import__('time').strftime('%H:%M:%S')}] Bot status check - OK",
-            f"[{__import__('time').strftime('%H:%M:%S')}] Queue check: 0/{MAX_QUEUE_SIZE} files",
-            f"[{__import__('time').strftime('%H:%M:%S')}] No files processing",
-        ]
-        logs = placeholder_logs[-num_lines:]
-    except Exception:
-        logs = [
-            f"[{__import__('time').strftime('%H:%M:%S')}] System check - OK",
-        ] * min(num_lines, 5)
-    
-    return logs
+    if bot_state.logs:
+        return list(bot_state.logs)[-num_lines:]
+    return [
+        f"[{time.strftime('%H:%M:%S')}] Bot status check - OK",
+        f"[{time.strftime('%H:%M:%S')}] Queue check: 0/{MAX_QUEUE_SIZE} files",
+        f"[{time.strftime('%H:%M:%S')}] No files processing",
+    ]
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────

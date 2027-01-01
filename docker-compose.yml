@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   telegram-bot:
     build:
@@ -18,6 +16,7 @@ services:
       # Optional: persist bot data across restarts
       - bot-data:/tmp/renamed
       - bot-encoded:/tmp/encoded
+      - bot-tasks:/app/data
     # Optional: set environment variables directly if you don't want .env file
     # environment:
     #   API_ID: your_api_id
@@ -29,3 +28,4 @@ services:
 volumes:
   bot-data:
   bot-encoded:
+  bot-tasks:

@@ -1,0 +1,41 @@
+{% if tasks %}
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-xs text-muted uppercase tracking-wide border-b" style="border-color: var(--border);">
+                <th class="py-2 pr-3">Name</th>
+                <th class="py-2 pr-3">Source → Target</th>
+                <th class="py-2 pr-3">Mode</th>
+                <th class="py-2 pr-3">Status</th>
+                <th class="py-2 text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr class="border-b" style="border-color: var(--border);">
+                <td class="py-2 pr-3">{{ task.name }}</td>
+                <td class="py-2 pr-3 font-mono text-xs">{{ task.source_chat_id }} → {{ task.target_chat_id }}</td>
+                <td class="py-2 pr-3 text-xs">{{ task.mode }}{% if task.rename and task.mode != 'forward' %} · rename{% endif %}</td>
+                <td class="py-2 pr-3">
+                    <span class="badge {{ 'badge-active' if task.enabled else 'badge-inactive' }}">{{ 'Active' if task.enabled else 'Paused' }}</span>
+                </td>
+                <td class="py-2 text-right whitespace-nowrap">
+                    <button class="btn btn-sm btn-secondary"
+                            hx-post="/dashboard/api/tasks/{{ task.id }}/toggle"
+                            hx-target="#tasks-list"
+                            hx-swap="innerHTML">{{ 'Pause' if task.enabled else 'Enable' }}</button>
+                    <button class="btn btn-sm btn-warning"
+                            hx-post="/dashboard/api/tasks/{{ task.id }}/delete"
+                            hx-target="#tasks-list"
+                            hx-swap="innerHTML"
+                            hx-confirm="Delete task '{{ task.name }}'?">Delete</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="text-xs text-muted mt-2">{{ tasks|length }} task(s) configured</p>
+{% else %}
+<p class="text-sm text-muted text-center py-6">No forwarding tasks yet. Add one above to start forwarding.</p>
+{% endif %}

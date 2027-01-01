@@ -8,6 +8,7 @@ Server-Send Events at /events for live log/progress updates.
 """
 
 import asyncio
+import html
 import json
 import os
 import subprocess
@@ -26,6 +27,7 @@ from bot import (
     DEFAULT_CODEC, DEFAULT_CRF, DASHBOARD_PASSWORD,
     USER_SESSION_STRING, MAX_QUEUE_SIZE, MOVIE_TEMPLATE, SERIES_TEMPLATE,
 )
+from tasks import create_task, delete_task, get_task, load_tasks, update_task
 
 # Setup Jinja2 templates
 templates_dir = Path(__file__).parent.parent / "templates"
@@ -148,8 +150,8 @@ async def get_queue_items() -> List[Dict[str, Any]]:
 
 async def get_recent_logs(num_lines: int = 50) -> List[str]:
     """Get recent log lines for the SSE feed."""
-    # In a full implementation, this would access the actual log store
-    # For now, return placeholder logs
+    if bot_state.logs:
+        return list(bot_state.logs)[-num_lines:]
     return [
         f"[{time.strftime('%H:%M:%S')}] Bot status check - OK",
         f"[{time.strftime('%H:%M:%S')}] Queue check: 0/{MAX_QUEUE_SIZE} files",
@@ -443,9 +445,62 @@ async def update_encode_config(request: Request, user: dict = Depends(api_login_
     return HTMLResponse(content=toast_html)
 
 
+# ── Forwarding Task Routes ────────────────────────────────────────────────────
+
+def _tasks_list_response(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request, "tasks_list.html", {"tasks": load_tasks()})
+
+
+@app.get("/api/tasks", include_in_schema=False)
+async def list_tasks(request: Request, user: dict = Depends(api_login_required)):
+    """Return the forwarding tasks table as an HTMX partial."""
+    return _tasks_list_response(request)
+
+
+@app.post("/api/tasks", include_in_schema=False)
+async def add_task(request: Request, user: dict = Depends(api_login_required)):
+    """Create a new forwarding task."""
+    form = await request.form()
+    try:
+        task = create_task(
+            name=form.get("name", ""),
+            source_chat_id=form.get("source_chat_id", ""),
+            target_chat_id=form.get("target_chat_id", ""),
+            mode=form.get("mode", "fast_rename"),
+            rename=bool(form.get("rename")),
+            enabled=True,
+        )
+        bot_state.log(f"Task added: {task['name']} ({task['source_chat_id']} -> {task['target_chat_id']})")
+    except ValueError as exc:
+        body = f'<p class="text-xs text-warning mb-2">{html.escape(str(exc))}</p>'
+        return HTMLResponse(content=body + _tasks_list_response(request).body.decode())
+    return _tasks_list_response(request)
+
+
+@app.post("/api/tasks/{task_id}/toggle", include_in_schema=False)
+async def toggle_task(task_id: str, request: Request, user: dict = Depends(api_login_required)):
+    """Enable or pause an existing task."""
+    task = get_task(task_id)
+    if task:
+        enabled = not task.get("enabled", True)
+        update_task(task_id, enabled=enabled)
+        bot_state.log(f"Task '{task['name']}' {'enabled' if enabled else 'paused'}")
+    return _tasks_list_response(request)
+
+
+@app.post("/api/tasks/{task_id}/delete", include_in_schema=False)
+async def delete_task_route(task_id: str, request: Request, user: dict = Depends(api_login_required)):
+    """Delete a task."""
+    task = get_task(task_id)
+    if delete_task(task_id) and task:
+        bot_state.log(f"Task deleted: {task['name']}")
+    return _tasks_list_response(request)
+
+
 # ── Export ────────────────────────────────────────────────────────────────────
 __all__ = [
     "get_current_user", "login_required", "dashboard", "events",
     "toggle_encoder", "toggle_user_session", "switch_anime_mode",
     "update_template", "update_encode_config",
+    "list_tasks", "add_task", "toggle_task", "delete_task_route",
 ]
