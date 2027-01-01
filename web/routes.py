@@ -30,6 +30,8 @@ from bot import (
 # Setup Jinja2 templates
 templates_dir = Path(__file__).parent.parent / "templates"
 templates = Jinja2Templates(directory=str(templates_dir))
+# Flask-compatible helper used by the templates; no flash messages in FastAPI.
+templates.env.globals.setdefault("get_flashed_messages", lambda: [])
 
 # Dashboard sub-app (mounted at /dashboard by app.py)
 app = FastAPI()
