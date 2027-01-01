@@ -8,22 +8,25 @@ Includes interactive web dashboard with HTMX + SSE real-time updates.
 """
 
 import asyncio
+import json
 import logging
 import sys
 import os
+import time
 from pathlib import Path
+from typing import Dict, Any, List
 
 # FastAPI app
 from fastapi import FastAPI, Depends, Request, Response
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.middleware.sessions import SessionMiddleware
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from starlette.middleware.sessions import SessionMiddleware
 import uvicorn
 
 # Import bot module
 from bot import (
     mtproto_clients, bot_state, ENCODER_MODE, DEFAULT_QUALITY,
     DEFAULT_CODEC, DEFAULT_CRF, DASHBOARD_PASSWORD,
-    USER_SESSION_STRING, MAX_QUEUE_SIZE,
+    USER_SESSION_STRING, MAX_QUEUE_SIZE, validate_config,
 )
 
 # Import web routes

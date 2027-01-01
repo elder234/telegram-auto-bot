@@ -11,7 +11,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent
 dotenv_path = BASE_DIR / ".env"
 if dotenv_path.exists():
     load_dotenv(dotenv_path)
@@ -22,6 +22,7 @@ else:
 API_ID: int = int(os.getenv("API_ID", "0"))
 API_HASH: str = os.getenv("API_HASH", "")
 BOT_TOKEN: str = os.getenv("BOT_TOKEN", "")
+DASHBOARD_PASSWORD: str = os.getenv("DASHBOARD_PASSWORD", "")
 
 # Optional User Session for files > 2GB (requires Telegram Premium)
 USER_SESSION_STRING: str | None = os.getenv("USER_SESSION_STRING", None)
@@ -121,7 +122,7 @@ def is_movies_channel(channel_id: int) -> bool:
 
 # Export for easy access
 __all__ = [
-    "API_ID", "API_HASH", "BOT_TOKEN", "USER_SESSION_STRING",
+    "API_ID", "API_HASH", "BOT_TOKEN", "DASHBOARD_PASSWORD", "USER_SESSION_STRING",
     "SOURCE_CHANNEL_IDS", "TARGET_CHANNEL_ID", "ANIME_CHANNEL_ID", "MOVIES_CHANNEL_ID",
     "MOVIE_TEMPLATE", "SERIES_TEMPLATE", "QUALITY_FALLBACK",
     "TMDB_API_KEY", "KITSU_API_BASE",

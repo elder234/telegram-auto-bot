@@ -1,6 +1,5 @@
 # Core dependencies
 pyrogram>=2.0.0
-pyrogram-idle>=1.0.0
 
 # Media processing
 ffmpeg-python>=0.2.0
@@ -18,6 +17,8 @@ anitopy>=1.0.0
 # Web framework
 fastapi>=0.100.0
 uvicorn[standard]>=0.27.0
+itsdangerous>=2.1
+psutil>=5.9.0
 
 # Progress and throttling
 tqdm>=4.66.0  # progress bars (optional)

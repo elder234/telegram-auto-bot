@@ -15,8 +15,8 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
-from fastapi import Request, Response, HTTPException, Depends
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import FastAPI, Request, Response, HTTPException, Depends
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 import psutil
@@ -31,10 +31,13 @@ from bot import (
 templates_dir = Path(__file__).parent.parent / "templates"
 templates = Jinja2Templates(directory=str(templates_dir))
 
-# Add session middleware if password is set
+# Dashboard sub-app (mounted at /dashboard by app.py)
+app = FastAPI()
 if DASHBOARD_PASSWORD:
-    from fastapi import FastAPI
-    # The app should already have session middleware added
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=DASHBOARD_PASSWORD + "telegram-bot-dashboard-secret",
+    )
 
 # ── Authentication Dependencies ───────────────────────────────────────────────
 
@@ -53,23 +56,17 @@ async def get_current_user(request: Request) -> Optional[Dict[str, Any]]:
     return user
 
 
-async def login_required(request: Request, call_next):
-    """
-    Dependency that protects routes requiring authentication.
-    """
-    # Skip auth for health and login pages
-    path = request.url.path
-    if path in ("/health", "/login", "/do-login", "/"):
-        response = await call_next(request)
-        return response
-    
-    user = await get_current_user(request)
-    if user is None:
-        # Store the attempted path for redirect after login
-        request.session["next_url"] = str(request.url.path)
-        return RedirectResponse(url="/login")
-    
-    return await call_next(request)
+def login_required(request: Request) -> Optional[Dict[str, Any]]:
+    """Dependency returning the authenticated user, or None."""
+    return request.session.get("user")
+
+
+def api_login_required(request: Request) -> Dict[str, Any]:
+    """Dependency for API routes that requires authentication."""
+    user = request.session.get("user")
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
 
 
 # ── System Information Helpers ────────────────────────────────────────────────
@@ -154,7 +151,7 @@ async def get_recent_logs(num_lines: int = 50) -> List[str]:
     return [
         f"[{time.strftime('%H:%M:%S')}] Bot status check - OK",
         f"[{time.strftime('%H:%M:%S')}] Queue check: 0/{MAX_QUEUE_SIZE} files",
-        f"[{time.strftime('%H:%M:%S')]}" "No files processing",
+        f"[{time.strftime('%H:%M:%S')}] No files processing",
     ]
 
 
@@ -182,6 +179,7 @@ async def do_login(request: Request, response: Response):
         return templates.TemplateResponse("login.html", {"request": request, "error": "Invalid password"})
 
 
+@app.get("", include_in_schema=False)
 @app.get("/dashboard", include_in_schema=False)
 async def dashboard(
     request: Request,
@@ -189,7 +187,8 @@ async def dashboard(
 ):
     """Main dashboard page - protected route."""
     if user is None:
-        return RedirectResponse(url="/login")
+        request.session["next_url"] = "/dashboard"
+        return RedirectResponse(url="/dashboard/login")
     
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
@@ -262,21 +261,21 @@ async def events(request: Request):
 # ── API Routes for Controls ───────────────────────────────────────────────────
 
 @app.post("/api/toggle-encoder", include_in_schema=False)
-async def toggle_encoder(request: Request, user: dict = Depends(login_required)):
+async def toggle_encoder(request: Request, user: dict = Depends(api_login_required)):
     """Toggle encoder mode on/off."""
     # In real implementation, would update config and restart bot mode
     return {"status": "ok", "message": "Encoder toggle received"}
 
 
 @app.post("/api/toggle-user-session", include_in_schema=False)
-async def toggle_user_session(request: Request, user: dict = Depends(login_required)):
+async def toggle_user_session(request: Request, user: dict = Depends(api_login_required)):
     """Toggle user session on/off."""
     # Real implementation would handle session activation
     return {"status": "ok", "message": "User session toggle received"}
 
 
 @app.post("/api/switch-anime-mode", include_in_schema=False)
-async def switch_anime_mode(request: Request, user: dict = Depends(login_required)):
+async def switch_anime_mode(request: Request, user: dict = Depends(api_login_required)):
     """Switch anime mode (tagstrip / full)."""
     form = await request.form()
     mode = form.get("mode", "tagstrip")
@@ -285,7 +284,7 @@ async def switch_anime_mode(request: Request, user: dict = Depends(login_require
 
 
 @app.post("/api/update-template", include_in_schema=False)
-async def update_template(request: Request, user: dict = Depends(login_required)):
+async def update_template(request: Request, user: dict = Depends(api_login_required)):
     """Update rename template."""
     form = await request.form()
     template_type = form.get("type", "movie")  # "movie" or "series"
@@ -297,7 +296,7 @@ async def update_template(request: Request, user: dict = Depends(login_required)
 
 
 @app.post("/api/update-encode-config", include_in_schema=False)
-async def update_encode_config(request: Request, user: dict = Depends(login_required)):
+async def update_encode_config(request: Request, user: dict = Depends(api_login_required)):
     """Update encode configuration."""
     form = await request.form()
     quality = form.get("quality", DEFAULT_QUALITY)

@@ -22,7 +22,6 @@ from typing import Dict, Optional, Any, List, Union, Callable
 # Pyrogram imports
 from pyrogram import Client, filters, enums
 from pyrogram.errors import FloodWait, RPCError, PeerIdInvalid, ChannelPrivate
-from pyrogram.types import Message, Document, PhotoSize, Video, Audio
 
 # Local utilities
 from utils.cleaner import (
@@ -43,7 +42,7 @@ from utils.flood import safe_call, ProgressThrottle as FloodProgressThrottle, Co
 
 # Configuration
 from config import (
-    API_ID, API_HASH, BOT_TOKEN, USER_SESSION_STRING,
+    API_ID, API_HASH, BOT_TOKEN, DASHBOARD_PASSWORD, USER_SESSION_STRING,
     SOURCE_CHANNEL_IDS, TARGET_CHANNEL_ID, ANIME_CHANNEL_ID, MOVIES_CHANNEL_ID,
     MOVIE_TEMPLATE, SERIES_TEMPLATE, QUALITY_FALLBACK,
     ENCODER_MODE, DEFAULT_QUALITY, DEFAULT_CODEC, DEFAULT_CRF,
@@ -77,3 +76,27 @@ async def health_check():
         "mode": os.getenv("ENCODER_MODE", "fast_rename"),
         "uptime": str(asyncio.get_event_loop().time()),
     }
+
+
+# ── Placeholder Runtime State ─────────────────────────────────────────────────
+# The full MTProto client/forwarding implementation is not present in this repo
+# yet. These minimal objects let the FastAPI entrypoint and dashboard start;
+# no Telegram messages are processed until the real bot logic is implemented.
+
+class _BotState:
+    def __init__(self):
+        self.queue = asyncio.Queue()
+
+
+class _MTProtoClients:
+    is_initialized = False
+
+    async def initialize(self):
+        self.is_initialized = True
+
+    async def stop(self):
+        self.is_initialized = False
+
+
+bot_state = _BotState()
+mtproto_clients = _MTProtoClients()

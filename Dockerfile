@@ -1,9 +1,8 @@
 FROM python:3.11-slim
 
-# Install system dependencies including ffmpeg and ffprobe
+# Install system dependencies including ffmpeg (provides both ffmpeg and ffprobe)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
-    ffprobe \
     python3-dev \
     build-essential \
     git \

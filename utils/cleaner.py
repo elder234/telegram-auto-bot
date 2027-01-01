@@ -10,7 +10,8 @@ import asyncio
 from typing import Optional, Tuple, Dict, Any
 
 import guessit
-from anitopy import AniDBClient, AnimeInfo
+# PyPI's anitopy only provides filename parsing; no AniDB client is bundled.
+AniDBClient = None
 
 # ── Quality Resolution Mapping ─────────────────────────────────────────────────
 
