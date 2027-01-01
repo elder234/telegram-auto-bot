@@ -24,7 +24,7 @@ import psutil
 from bot import (
     mtproto_clients, bot_state, ENCODER_MODE, DEFAULT_QUALITY,
     DEFAULT_CODEC, DEFAULT_CRF, DASHBOARD_PASSWORD,
-    USER_SESSION_STRING, MAX_QUEUE_SIZE,
+    USER_SESSION_STRING, MAX_QUEUE_SIZE, MOVIE_TEMPLATE, SERIES_TEMPLATE,
 )
 
 # Setup Jinja2 templates
@@ -174,7 +174,7 @@ async def do_login(request: Request, response: Response):
         request.session["user"] = {"username": "admin", "logged_in": True}
         # Redirect to intended page or dashboard
         next_url = request.session.pop("next_url", "/dashboard")
-        return RedirectResponse(url=next_url)
+        return RedirectResponse(url=next_url, status_code=303)
     else:
         return templates.TemplateResponse(request, "login.html", {"error": "Invalid password"})
 
@@ -197,6 +197,13 @@ async def dashboard(
         "circuit_breaker": get_circuit_breaker_state(),
         "queue_items": await get_queue_items(),
         "dash_password": os.getenv("DASHBOARD_PASSWORD", ""),
+        "MAX_QUEUE_SIZE": MAX_QUEUE_SIZE,
+        "ANIME_MODE": os.getenv("ANIME_MODE", "tagstrip"),
+        "MOVIE_TEMPLATE": MOVIE_TEMPLATE,
+        "SERIES_TEMPLATE": SERIES_TEMPLATE,
+        "DEFAULT_QUALITY": DEFAULT_QUALITY,
+        "DEFAULT_CODEC": DEFAULT_CODEC,
+        "DEFAULT_CRF": DEFAULT_CRF,
     })
 
 
