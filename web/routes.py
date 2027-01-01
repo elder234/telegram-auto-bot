@@ -160,7 +160,7 @@ async def get_recent_logs(num_lines: int = 50) -> List[str]:
 @app.get("/login", include_in_schema=False)
 async def login_get(request: Request):
     """Show login page."""
-    return templates.TemplateResponse("login.html", {"request": request, "error": None})
+    return templates.TemplateResponse(request, "login.html", {"error": None})
 
 
 @app.post("/do-login", include_in_schema=False)
@@ -176,10 +176,10 @@ async def do_login(request: Request, response: Response):
         next_url = request.session.pop("next_url", "/dashboard")
         return RedirectResponse(url=next_url)
     else:
-        return templates.TemplateResponse("login.html", {"request": request, "error": "Invalid password"})
+        return templates.TemplateResponse(request, "login.html", {"error": "Invalid password"})
 
 
-@app.get("", include_in_schema=False)
+@app.get("/", include_in_schema=False)
 @app.get("/dashboard", include_in_schema=False)
 async def dashboard(
     request: Request,
@@ -190,8 +190,7 @@ async def dashboard(
         request.session["next_url"] = "/dashboard"
         return RedirectResponse(url="/dashboard/login")
     
-    return templates.TemplateResponse("dashboard.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "dashboard.html", {
         "user": user,
         "bot_status": get_bot_status(),
         "system": get_system_info(),
